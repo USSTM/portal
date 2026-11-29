@@ -10,7 +10,7 @@ import { test } from 'vitest'
 
 import { getDb } from '../../db/index.js'
 import { orders } from '../../db/schema.js'
-import { desc, eq, sql } from 'drizzle-orm'
+import { desc, eq, sql, getTableColumns } from 'drizzle-orm'
 
 function requiredEnvironment(name: string) {
   const value = process.env[name]
@@ -32,7 +32,9 @@ export type Order = {
     item: string,
     quantity: number,
     createdAt: string,
-    isPickedUp: boolean
+    isPickedUp: boolean,
+    pickupAt: Date | undefined,
+    pickupTime: string,
 }
 
 export const getOrderEntries = createServerFn({method: 'POST'}).handler(async () => {
@@ -129,7 +131,9 @@ export const getPrimaryOrderDetails = createServerFn({method: 'POST'}).handler(a
                         item: String(item?.name),
                         quantity: Number(item.quantity),
                         createdAt: String(order?.createdAt),
-                        isPickedUp: false
+                        isPickedUp: false,
+                        pickupAt: undefined,
+                        pickupTime: ''
                     }
                     return orderDetail
                 })
@@ -155,7 +159,8 @@ export const insertOrdersInTable = createServerFn({method: 'POST'}).handler(asyn
             item: detail.item,
             quantity: detail.quantity,
             status: detail.isPickedUp,
-            verifiedBy: null 
+            verifiedBy: null,
+            pickupAt: null,
         })
         .onConflictDoNothing({ target: [ orders.orderId, orders.itemId ]})
         .returning({id: orders.id})
@@ -173,7 +178,7 @@ export const confirmOrder = createServerFn({method: 'POST'})
             .where(eq(orders.orderId, data.id))
 
             await tx.update(orders)
-            .set({pickupAt: sql`now()`})
+            .set({pickupAt: sql`now() AT TIME ZONE 'America/Toronto'`})
             .where(eq(orders.orderId, data.id))
         })
     })
@@ -182,9 +187,11 @@ export const getOrdersFromTable = createServerFn({method: 'POST'}).handler(async
 
     const db = getDb()
     
-    const rows = await db.select()
+    const rows = await db.select({
+        ...getTableColumns(orders),
+        pickupTime: sql<string>`to_char(${orders.pickupAt}, 'YYYY-MM-DD HH:MI:SS')`
+        })
         .from(orders)
     
-    console.log(rows)
     return rows
 })

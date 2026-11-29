@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { getPortalShell } from '#/auth/shell'
 import { AccessDenied, SignIn } from '../components/auth-state'
 import { useRef, useState, useEffect, useMemo, type InputHTMLAttributes, type ReactNode } from 'react'
@@ -6,10 +6,8 @@ import { useRef, useState, useEffect, useMemo, type InputHTMLAttributes, type Re
 import {
     ChevronLeft,
     ChevronRight,
-    Router
+    RefreshCw
 } from 'lucide-react'
-
-import { useRouter } from '@tanstack/react-router'
 
 import {
     type Column,
@@ -27,6 +25,8 @@ import {
 import { type Order, insertOrdersInTable, getOrdersFromTable, confirmOrder } from '../features/pickup/manage-orders.ts'
 
 import { Suspense } from 'react'
+
+import { useQuery } from '@tanstack/react-query'
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TData extends RowData, TValue> {
@@ -152,7 +152,7 @@ const Dialog = ({isOpen, onClose, onSubmit, title, value, children}: {
                             onSubmit()
                         }
                     }}>Submit</button>
-                    <button type="button" className="p-2 text-white hover:bg-sky-700 bg-sky-600 rounded-sm" onClick={onClose}>Cancel</button>
+                    <button type="button" className="p-2 text-white hover:bg-red-700 bg-red-600 rounded-sm" onClick={onClose}>Cancel</button>
                 </div>
             </div>
         </dialog>
@@ -166,9 +166,15 @@ function Pickup() {
     
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
     const [checked, setChecked] = useState<boolean>(false)
+
     const [pagination, setPagination] = useState({
         pageIndex: 0,
         pageSize: 10,
+    })
+
+    const [compPagination, setCompPagination] = useState({
+        pageIndex: 0,
+        pageSize: 10
     })
 
     const data : Order[] = useMemo(() => details.map((order) => {
@@ -181,7 +187,9 @@ function Pickup() {
             item: order.item,
             quantity: order.quantity ?? 0,
             createdAt: String(order.createdAt),
-            isPickedUp: order.status ?? false
+            isPickedUp: order.status ?? false,
+            pickupAt: order.pickupAt ?? undefined,
+            pickupTime: order.pickupTime
         }
         return orderElement
     }), [details])
@@ -194,8 +202,8 @@ function Pickup() {
                 await insertOrdersInTable()
                 router.invalidate()
                 }
-            }>
-                Sync Orders
+            } className="cursor-pointer">
+                <RefreshCw />
             </button>
         )
     }
@@ -250,7 +258,7 @@ function Pickup() {
         {accessorKey: 'email', header: 'Email', meta: {}},
         {accessorKey: 'item', header: 'Item', meta: {filterVariant: 'select'}},
         {accessorKey: 'quantity', header: 'Quantity', meta: {filterVariant: 'range'}},
-        {accessorKey: 'createdAt', header: 'Created At', meta: {filterVariant: 'range'}},
+        {accessorKey: 'pickupTime', header: 'Pickup Time', meta: {filterVariant: 'range'}},
     ], [])
 
     const pendingData = useMemo(() => data.filter(detail => !detail.isPickedUp), [data])
@@ -276,10 +284,14 @@ function Pickup() {
         columns: completedColumns,
         state: {
             columnFilters,
+            pagination: compPagination,
         },
+        getPaginationRowModel: getPaginationRowModel(),
         getCoreRowModel: getCoreRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
         onColumnFiltersChange: setColumnFilters,
+        onPaginationChange: setCompPagination,
+        autoResetPageIndex: false,
     })
 
     if (shell.kind == 'anonymous') return <SignIn />
@@ -297,10 +309,12 @@ function Pickup() {
                 </header>
 
                 <main className="flex flex-col gap-2">
-                    <SyncOrders />
-                    <h2 className="text-xl font-semibold text-foreground tracking-tight">
-                        Orders Pending Pickup
-                    </h2>
+                    <span className="flex justify-between">
+                        <h2 className="text-xl font-semibold text-foreground tracking-tight">
+                            Orders Pending Pickup
+                        </h2>
+                        <SyncOrders />
+                    </span>
                     <Suspense fallback={<p>Loading data...</p>}>
                         <table>
                             <thead>
@@ -323,7 +337,7 @@ function Pickup() {
                                     {inProgress.getRowModel().rows.map(row => (
                                         <tr key={row.id}>
                                             {row.getVisibleCells().map(cell => (
-                                                <td key={cell.id}>
+                                                <td key={cell.id} className="text-center vertical-middle">
                                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                                 </td>
                                             ))}
@@ -334,11 +348,19 @@ function Pickup() {
                         </table>
                         <div className="flex gap-2 justify-center">
                             <button onClick={() => inProgress.previousPage()} disabled={!inProgress.getCanPreviousPage()}>
-                                <ChevronLeft />
+                                {
+                                    inProgress.getCanPreviousPage()
+                                    &&
+                                    <ChevronLeft />
+                                }
                             </button>
-                            <h4>{inProgress.getState().pagination.pageIndex + 1}</h4>
+                            <h4>{inProgress.getState().pagination.pageIndex + 1} of {inProgress.getPageCount()}</h4>
                             <button onClick={() => inProgress.nextPage()} disabled={!inProgress.getCanNextPage()}>
-                                <ChevronRight />
+                                {
+                                    inProgress.getCanNextPage()
+                                    &&
+                                    <ChevronRight />
+                                }
                             </button>
                         </div>
                     </Suspense>
@@ -367,7 +389,7 @@ function Pickup() {
                                     {completed.getRowModel().rows.map(row => (
                                         <tr key={row.id}>
                                             {row.getVisibleCells().map(cell => (
-                                                <td key={cell.id}>
+                                                <td key={cell.id} className="text-center vertical-middle">
                                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                                 </td>
                                             ))}
@@ -376,6 +398,23 @@ function Pickup() {
                                 </Suspense>
                             </tbody>
                         </table>
+                        <div className="flex gap-2 justify-center">
+                            <button onClick={() => completed.previousPage()} disabled={!completed.getCanPreviousPage()}>
+                                {
+                                    completed.getCanPreviousPage()
+                                    &&
+                                    <ChevronLeft />
+                                }
+                            </button>
+                            <h4>{completed.getState().pagination.pageIndex + 1} of {completed.getPageCount()}</h4>
+                            <button onClick={() => completed.nextPage()} disabled={!completed.getCanNextPage()}>
+                                {
+                                    completed.getCanNextPage()
+                                    &&
+                                    <ChevronRight />
+                                }
+                            </button>
+                        </div>
                     </Suspense>
                 </main>
             </div>
