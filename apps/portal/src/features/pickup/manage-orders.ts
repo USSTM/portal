@@ -10,7 +10,7 @@ import { test } from 'vitest'
 
 import { getDb } from '../../db/index.js'
 import { orders } from '../../db/schema.js'
-import { desc } from 'drizzle-orm'
+import { desc, eq, sql } from 'drizzle-orm'
 
 function requiredEnvironment(name: string) {
   const value = process.env[name]
@@ -35,7 +35,7 @@ export type Order = {
     isPickedUp: boolean
 }
 
-const getOrderEntries = createServerFn({method: 'POST'}).handler(async () => {
+export const getOrderEntries = createServerFn({method: 'POST'}).handler(async () => {
     try {
         const orders = await client.orders.search({
             locationIds: ["LFT1D77946WZ9"],
@@ -64,7 +64,7 @@ const getOrderEntries = createServerFn({method: 'POST'}).handler(async () => {
     }  
 })
 
-const getOrderEntryIds = createServerFn({method: 'POST'}).handler(async () => {
+export const getOrderEntryIds = createServerFn({method: 'POST'}).handler(async () => {
     const orders = await getOrderEntries()
     switch (typeof orders){
         case 'string':
@@ -83,7 +83,7 @@ const getOrderEntryIds = createServerFn({method: 'POST'}).handler(async () => {
     }
 })
 
-const getOrders = createServerFn({method: 'GET'}).handler(async () => {
+export const getOrders = createServerFn({method: 'GET'}).handler(async () => {
     // const client = await getClient()
     const orderIds = await getOrderEntryIds()
     switch (typeof orderIds){
@@ -161,6 +161,22 @@ export const insertOrdersInTable = createServerFn({method: 'POST'}).handler(asyn
         .returning({id: orders.id})
     })
 })
+
+export const confirmOrder = createServerFn({method: 'POST'})
+    .validator((data : {id: string}) => data)
+    .handler(async ({data}) => {
+        const db = getDb()
+
+        await db.transaction(async (tx) => {
+            await tx.update(orders)
+            .set({status : true})
+            .where(eq(orders.orderId, data.id))
+
+            await tx.update(orders)
+            .set({pickupAt: sql`now()`})
+            .where(eq(orders.orderId, data.id))
+        })
+    })
 
 export const getOrdersFromTable = createServerFn({method: 'POST'}).handler(async () => {
 

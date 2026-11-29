@@ -5,7 +5,8 @@ import { useRef, useState, useEffect, useMemo, type InputHTMLAttributes, type Re
 
 import {
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    Router
 } from 'lucide-react'
 
 import { useRouter } from '@tanstack/react-router'
@@ -23,7 +24,7 @@ import {
     flexRender, 
     useReactTable } from '@tanstack/react-table'
 
-import { type Order, insertOrdersInTable, getOrdersFromTable } from '../features/pickup/manage-orders.ts'
+import { type Order, insertOrdersInTable, getOrdersFromTable, confirmOrder } from '../features/pickup/manage-orders.ts'
 
 import { Suspense } from 'react'
 
@@ -107,9 +108,10 @@ const DebouncedInput = ({value: initialValue, onChange, debounce=500, ...props}
 
 }
 
-const Dialog = ({isOpen, onClose, title, value, children}: {
+const Dialog = ({isOpen, onClose, onSubmit, title, value, children}: {
     isOpen: boolean
     onClose: () => void
+    onSubmit: () => void
     title: string
     value: string
     children: ReactNode
@@ -143,8 +145,15 @@ const Dialog = ({isOpen, onClose, title, value, children}: {
             </div>
             {children}
             <div className="flex justify-center items-center flex-col gap-2">
-                <DebouncedInput type="text" className="p-2 m-1 border-2 rounded-sm" value={text} onChange={(e) => {if (e === value) {onClose} }} placeholder="Enter the Order ID" />
-                <button type="button" className="p-2 text-white hover:bg-sky-700 bg-sky-600 w-2/5 rounded-sm" onClick={onClose}>Close Dialog</button>
+                <input type="text" className="p-2 m-1 border-2 rounded-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder="Enter the Order ID" />
+                <div className="flex justify-center items-center gap-2">
+                    <button type="button" className="p-2 text-white hover:bg-sky-700 bg-sky-600 rounded-sm" onClick={() => {
+                        if (text === value){
+                            onSubmit()
+                        }
+                    }}>Submit</button>
+                    <button type="button" className="p-2 text-white hover:bg-sky-700 bg-sky-600 rounded-sm" onClick={onClose}>Cancel</button>
+                </div>
             </div>
         </dialog>
     )
@@ -162,7 +171,7 @@ function Pickup() {
         pageSize: 10,
     })
 
-    const data : Order[] = details.map((order) => {
+    const data : Order[] = useMemo(() => details.map((order) => {
         const orderElement : Order = {
             orderId: order.orderId,
             orderNumber: order.orderNumber,
@@ -175,7 +184,7 @@ function Pickup() {
             isPickedUp: order.status ?? false
         }
         return orderElement
-    })
+    }), [details])
 
     const SyncOrders = () => {
         const router = useRouter()
@@ -193,11 +202,26 @@ function Pickup() {
 
     const PickupCell = ({ order } : {order: Order}) => {
         const [isOpen, setIsOpen] = useState<boolean>(false)    
-            
+        const router = useRouter()  
+        
         return (
                 <div>
                     <input type="checkbox" checked={order.isPickedUp} onChange={() => setIsOpen(true)}></input>
-                    <Dialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Confirm Order Pickup" value={order.orderNumber}>
+                    <Dialog 
+                        isOpen={isOpen} 
+                        onClose={() => setIsOpen(false)}
+                        onSubmit={async () => {
+                            await confirmOrder({
+                                data: {
+                                    id: order.orderId
+                                }
+                            })
+                            setIsOpen(false)
+                            router.invalidate()
+                        }}
+                        title="Confirm Order Pickup" 
+                        value={order.orderNumber}
+                    >
                         <h4>
                             Enter the Order ID provided by Square for the user's order to confirm order pickup.
                         </h4>
@@ -206,7 +230,7 @@ function Pickup() {
         )
     }
 
-    const columns = useMemo<ColumnDef<Order, unknown>[]>(() => [
+    const progressColumns = useMemo<ColumnDef<Order, unknown>[]>(() => [
         {accessorKey: 'orderNumber', header: 'Order Number', meta: {}},
         {accessorKey: 'studentName', header: 'Student Name', meta: {}},
         {accessorKey: 'email', header: 'Email', meta: {}},
@@ -220,12 +244,21 @@ function Pickup() {
         },
     ], [])
 
-    const pendingData = useMemo(() => data.filter(detail => !detail.isPickedUp), [])
-    const completedData = useMemo(() => data.filter(detail => detail.isPickedUp), [])
+    const completedColumns = useMemo<ColumnDef<Order, unknown>[]>(() => [
+        {accessorKey: 'orderNumber', header: 'Order Number', meta: {}},
+        {accessorKey: 'studentName', header: 'Student Name', meta: {}},
+        {accessorKey: 'email', header: 'Email', meta: {}},
+        {accessorKey: 'item', header: 'Item', meta: {filterVariant: 'select'}},
+        {accessorKey: 'quantity', header: 'Quantity', meta: {filterVariant: 'range'}},
+        {accessorKey: 'createdAt', header: 'Created At', meta: {filterVariant: 'range'}},
+    ], [])
+
+    const pendingData = useMemo(() => data.filter(detail => !detail.isPickedUp), [data])
+    const completedData = useMemo(() => data.filter(detail => detail.isPickedUp), [data])
 
     const inProgress = useReactTable({
         data: pendingData,
-        columns: columns,
+        columns: progressColumns,
         state: {
             columnFilters,
             pagination,
@@ -240,7 +273,7 @@ function Pickup() {
 
     const completed = useReactTable({
         data: completedData,
-        columns: columns,
+        columns: completedColumns,
         state: {
             columnFilters,
         },
