@@ -19,9 +19,9 @@ export const createTestOrder = createServerFn({method : 'POST'}).handler(async (
 
     const customer = await createCustomer({
         data: {
-            givenName: 'Suhail',
-            familyName: 'Moeen',
-            emailAddress: 'suhail.moeen@test.com'
+            givenName: 'John',
+            familyName: 'Doe',
+            emailAddress: 'john.doe@test.com'
         }
     })
 
