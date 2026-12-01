@@ -120,6 +120,7 @@ const Dialog = ({isOpen, onClose, onSubmit, title, value, children}: {
     const dialogRef = useRef<HTMLDialogElement>(null)
 
     const [text, setText] = useState<string>('')
+    const [error, setError] = useState<boolean>(false)
 
     useEffect(() => {
         const dialog = dialogRef.current
@@ -145,11 +146,15 @@ const Dialog = ({isOpen, onClose, onSubmit, title, value, children}: {
             </div>
             {children}
             <div className="flex justify-center items-center flex-col gap-2">
+                {error && <h3 className="p-2 text-red-500">ERROR: Invalid value entered. Please enter the correct Order ID.</h3>}
                 <input type="text" className="p-2 m-1 border-2 rounded-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder="Enter the Order ID" />
                 <div className="flex justify-center items-center gap-2">
                     <button type="button" className="p-2 text-white hover:bg-sky-700 bg-sky-600 rounded-sm" onClick={() => {
                         if (text === value){
                             onSubmit()
+                        }
+                        else {
+                            setError(true)
                         }
                     }}>Submit</button>
                     <button type="button" className="p-2 text-white hover:bg-red-700 bg-red-600 rounded-sm" onClick={onClose}>Cancel</button>
@@ -210,6 +215,8 @@ function Pickup() {
 
     const PickupCell = ({ order } : {order: Order}) => {
         const [isOpen, setIsOpen] = useState<boolean>(false)    
+        const [error, setError] = useState<boolean>(false)
+        
         const router = useRouter()  
         
         return (

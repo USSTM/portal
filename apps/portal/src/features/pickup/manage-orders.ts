@@ -5,8 +5,6 @@ import {
 } from 'square'
 
 import { createServerFn } from '@tanstack/react-start'
-import { createTestOrder } from './make-orders'
-import { test } from 'vitest'
 
 import { getDb } from '../../db/index.js'
 import { orders } from '../../db/schema.js'
@@ -192,6 +190,7 @@ export const getOrdersFromTable = createServerFn({method: 'POST'}).handler(async
         pickupTime: sql<string>`to_char(${orders.pickupAt}, 'YYYY-MM-DD HH:MI:SS')`
         })
         .from(orders)
+        .orderBy(desc(orders.pickupAt))
     
     return rows
 })
