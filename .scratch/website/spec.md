@@ -40,8 +40,8 @@ Markdoc rather than MDX: evaluating MDX executes JavaScript, so storing it in a 
 
 | Path | Main content | Tags |
 | --- | --- | --- |
-| `/` | This week's Events, then Clubs and funding | layout in code |
-| `/events` | Upcoming and past Events; Orientation section | `events` |
+| `/` | Hero, this week's Events, What is USSTM, Clubs, funding, questions, land acknowledgement | layout in code, text from the `home` Page, `question` |
+| `/events` | Upcoming and past Events as a list or monthly calendar; Orientation section | `events` |
 | `/clubs` | Student groups and course unions; how to start one | `clubs` |
 | `/team` | Board, committee paragraphs, past boards as text | `board` |
 | `/governance` | Documents, meetings, minutes, membership | |
@@ -57,7 +57,8 @@ General-purpose tags: `button`, `image`, `file`, `callout`, `embed` (allowlisted
 
 Rules:
 
-- The paths above, other than `/` and the feedback form, are **built-in Pages**: editable, but they cannot be deleted, moved, or unpublished.
+- The paths above, other than the feedback form, are **built-in Pages**: editable, but they cannot be deleted, moved, or unpublished.
+- Home is the built-in Page with the slug `home`, served at `/` and never at `/home`. Its hero, Events, Clubs, and funding sections are in code. Its body is ordinary Markdoc: the first `##` section (What is USSTM) appears after this week's Events, and the remaining sections (questions, land acknowledgement) appear after funding.
 - Editors can create other Pages at a single-segment slug, such as `/orientation`. Slugs used by the website itself are reserved.
 - New Pages start unpublished. Saving a published Page updates the live site.
 - Navigation placement is hidden, top level, or under About, plus an order number. Unpublished Pages never appear in navigation.
@@ -118,12 +119,12 @@ Unpublished Pages return `404`. Responses never include private emails, Member I
 
 ## Design
 
-A fresh design made with the `impeccable` skill.
+A fresh design made with the `impeccable` skill. The approved direction is in [`design.md`](design.md).
 
-- Audience: current science students. Home opens with what is happening this week.
+- Audience: current science students. Home opens with a hero, followed directly by what is happening this week.
 - Tone: confident and student-run.
 - Starts from the existing logo and Portal navy, `#002956`.
-- No parallax, carousels, or four-pillars copy.
+- No parallax or carousels. The four pillars appear on Home as four short pennants.
 - Mobile-first, WCAG 2.2 AA, and usable without JavaScript except for the forms.
 - Dates and times display in Toronto time.
 
@@ -153,7 +154,7 @@ A one-time script imports the content worth keeping from Supabase and the curren
 | Science Lounge | `/lounge` |
 | Resources, Ment | `/resources` |
 | Elections, 2025 election pages | `/elections` |
-| FAQ, Startup Certified, Student Spotlight | `/`; FAQ answers move to the relevant Pages |
+| FAQ, Startup Certified, Student Spotlight | `/`; Home keeps a shortened FAQ, without Startup Certified |
 | Section index pages | The closest Page above |
 
 ## Launch
