@@ -1,4 +1,4 @@
-import { count, desc, eq, isNull } from 'drizzle-orm'
+import { desc, eq, isNull } from 'drizzle-orm'
 
 import type { PortalIdentity } from '../../auth/access.js'
 
@@ -7,13 +7,18 @@ import {
   administrators,
   auditEntries,
   boardMembers,
-  clubAccess,
   members,
 } from '../../db/schema.js'
 import {
   cancelFutureBookingsForMember,
   updateFutureBookingSnapshots,
 } from '../office-hours/bookings.js'
+import { deleteBoardMember, deleteBoardPhoto } from '../board/board-photo.js'
+import type { BoardProfileValues } from '../board/board-profile-input.js'
+import { fileUrl } from '../files/storage.js'
+import type { FileStorage } from '../files/storage.js'
+import { wasEverAdministrator } from './administrator-history.js'
+import { deactivateIfNoGrant } from './grants.js'
 import { cancelFutureRoomBBookings, lockRoomB } from '../room-b/bookings.js'
 
 type BoardMemberInput = { actorEmail: string; memberId: string }
@@ -46,12 +51,26 @@ export async function createMemberWithBoardAuthority(input: {
   })
 }
 
-export async function grantBoardAuthority(
-  input: BoardMemberInput & { boardPosition: string },
-) {
+/**
+ * Grants board authority, reactivating a deactivated Member. Only the Superuser
+ * may reactivate someone who has been an Administrator.
+ */
+export async function grantBoardAuthority(input: {
+  actor: PortalIdentity
+  boardPosition: string
+  memberId: string
+}) {
+  const actorEmail = requireBoardMemberAdministrationAuthority(input.actor)
   const db = getDb()
   return db.transaction(async (tx) => {
     const member = await requireNonAdministratorMember(tx, input.memberId)
+    if (
+      member.lifecycle === 'deactivated' &&
+      input.actor.kind !== 'superuser' &&
+      (await wasEverAdministrator(tx, input.memberId))
+    ) {
+      throw new Error('Access denied')
+    }
     await tx.insert(boardMembers).values({
       boardPosition: input.boardPosition.trim(),
       memberId: input.memberId,
@@ -62,17 +81,11 @@ export async function grantBoardAuthority(
         .set({ lifecycle: 'active', updatedAt: new Date() })
         .where(eq(members.id, input.memberId))
     }
-    await writeAudit(
-      tx,
-      input.actorEmail,
-      'board_member.granted',
-      input.memberId,
-      {
-        boardPosition: input.boardPosition.trim(),
-        lifecycle:
-          member.lifecycle === 'deactivated' ? 'active' : member.lifecycle,
-      },
-    )
+    await writeAudit(tx, actorEmail, 'board_member.granted', input.memberId, {
+      boardPosition: input.boardPosition.trim(),
+      lifecycle:
+        member.lifecycle === 'deactivated' ? 'active' : member.lifecycle,
+    })
   })
 }
 
@@ -109,9 +122,36 @@ export async function updateBoardMember(
   })
 }
 
-export async function revokeBoardAuthority(input: BoardMemberInput) {
+/**
+ * Sets the public profile fields. Only the Superuser may change the record of
+ * an Administrator.
+ */
+export async function updateBoardProfile({
+  actor,
+  memberId,
+  ...values
+}: BoardProfileValues & { actor: PortalIdentity }) {
+  const actorEmail = requireBoardMemberAdministrationAuthority(actor)
   const db = getDb()
   return db.transaction(async (tx) => {
+    if (actor.kind !== 'superuser') {
+      await requireNonAdministratorMember(tx, memberId)
+    }
+    await requireBoardMember(tx, memberId)
+    await tx
+      .update(boardMembers)
+      .set(values)
+      .where(eq(boardMembers.memberId, memberId))
+    await writeAudit(tx, actorEmail, 'board_member.updated', memberId, values)
+  })
+}
+
+export async function revokeBoardAuthority(
+  input: BoardMemberInput,
+  storage?: FileStorage,
+) {
+  const db = getDb()
+  const photoKey = await db.transaction(async (tx) => {
     await lockRoomB(tx)
     await requireNonAdministratorMember(tx, input.memberId)
     await requireBoardMember(tx, input.memberId)
@@ -123,19 +163,12 @@ export async function revokeBoardAuthority(input: BoardMemberInput) {
       tx,
       input.memberId,
     )
-    await tx
-      .delete(boardMembers)
-      .where(eq(boardMembers.memberId, input.memberId))
-    const [{ total: clubGrantCount }] = await tx
-      .select({ total: count() })
-      .from(clubAccess)
-      .where(eq(clubAccess.memberId, input.memberId))
-    if (clubGrantCount === 0) {
-      await tx
-        .update(members)
-        .set({ lifecycle: 'deactivated', updatedAt: new Date() })
-        .where(eq(members.id, input.memberId))
-    }
+    const removedPhotoKey = await deleteBoardMember(tx, input.memberId)
+    const deactivated = await deactivateIfNoGrant(
+      tx,
+      input.memberId,
+      input.actorEmail,
+    )
     await writeAudit(
       tx,
       input.actorEmail,
@@ -144,25 +177,41 @@ export async function revokeBoardAuthority(input: BoardMemberInput) {
       {
         cancelledFutureBookings,
         cancelledRoomBBookings,
-        deactivated: clubGrantCount === 0,
+        deactivated,
       },
     )
+    return removedPhotoKey
   })
+  await deleteBoardPhoto(photoKey, storage)
 }
 
-export async function browseBoardMembers() {
-  return getDb()
+/** Administrators' records are listed only for the Superuser, who alone may change them. */
+export async function browseBoardMembers({
+  includeAdministrators = false,
+}: { includeAdministrators?: boolean } = {}) {
+  const entries = await getDb()
     .select({
+      administratorId: administrators.memberId,
       boardPosition: boardMembers.boardPosition,
       displayName: members.displayName,
+      displayOrder: boardMembers.displayOrder,
       email: members.email,
+      group: boardMembers.group,
       memberId: members.id,
+      photoKey: boardMembers.photoKey,
+      publicEmail: boardMembers.publicEmail,
+      showOnWebsite: boardMembers.showOnWebsite,
     })
     .from(boardMembers)
     .innerJoin(members, eq(members.id, boardMembers.memberId))
     .leftJoin(administrators, eq(administrators.memberId, members.id))
-    .where(isNull(administrators.memberId))
+    .where(includeAdministrators ? undefined : isNull(administrators.memberId))
     .orderBy(desc(members.updatedAt), desc(members.id))
+  return entries.map(({ administratorId, photoKey, ...entry }) => ({
+    ...entry,
+    isAdministrator: administratorId !== null,
+    photoUrl: fileUrl(photoKey),
+  }))
 }
 
 export function requireBoardMemberAdministrationAuthority(

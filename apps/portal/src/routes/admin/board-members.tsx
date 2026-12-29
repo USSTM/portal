@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useServerFn } from '@tanstack/react-start'
 import { toast } from 'sonner'
 import {
@@ -6,6 +7,7 @@ import {
   Edit,
   MoreVertical,
   ShieldOff,
+  Globe,
   UserPlus,
   Shield,
 } from 'lucide-react'
@@ -18,6 +20,8 @@ import {
   updateBoardMemberAction,
 } from '../../features/admin/board-member-actions'
 import { getMembers } from '../../features/admin/member-actions'
+import { BoardProfileDialog } from '../../components/board-profile-dialog'
+import { BOARD_GROUPS } from '../../features/board/board-profile-input'
 
 export const Route = createFileRoute('/admin/board-members')({
   component: BoardMembers,
@@ -34,6 +38,10 @@ function BoardMembers() {
   const grantBoardAuthority = useServerFn(grantBoardAuthorityAction)
   const updateBoardMember = useServerFn(updateBoardMemberAction)
   const revokeBoardAuthority = useServerFn(revokeBoardAuthorityAction)
+  const [profileMemberId, setProfileMemberId] = useState<string>()
+  const profileBoardMember = boardMembers.find(
+    (boardMember) => boardMember.memberId === profileMemberId,
+  )
 
   async function refresh() {
     await router.invalidate()
@@ -184,6 +192,9 @@ function BoardMembers() {
                 <th className="bg-secondary px-6 py-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Email
                 </th>
+                <th className="bg-secondary px-6 py-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  Website
+                </th>
                 <th className="bg-secondary px-6 py-4 text-xs font-medium text-muted-foreground uppercase tracking-wider text-right">
                   Actions
                 </th>
@@ -197,11 +208,27 @@ function BoardMembers() {
                 >
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold uppercase">
-                        {boardMember.displayName.slice(0, 2)}
-                      </div>
+                      {boardMember.photoUrl ? (
+                        <img
+                          alt={`Photo of ${boardMember.displayName}`}
+                          className="w-8 h-8 rounded-full object-cover"
+                          src={boardMember.photoUrl}
+                        />
+                      ) : (
+                        <div
+                          aria-hidden="true"
+                          className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold uppercase"
+                        >
+                          {boardMember.displayName.slice(0, 2)}
+                        </div>
+                      )}
                       <span className="text-sm text-foreground font-medium">
                         {boardMember.displayName}
+                        {boardMember.isAdministrator && (
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            Administrator
+                          </span>
+                        )}
                       </span>
                     </div>
                   </td>
@@ -213,9 +240,21 @@ function BoardMembers() {
                   <td className="px-6 py-4 text-sm text-muted-foreground">
                     {boardMember.email}
                   </td>
+                  <td className="px-6 py-4 text-sm text-muted-foreground">
+                    {boardMember.showOnWebsite ? 'Shown' : 'Hidden'}
+                    <span className="block text-xs">
+                      {BOARD_GROUPS.find(
+                        (group) => group.value === boardMember.group,
+                      )?.label ?? 'No group'}
+                      , order {boardMember.displayOrder}
+                    </span>
+                  </td>
                   <td className="px-6 py-4 text-right">
                     <details className="relative inline-block text-left">
-                      <summary className="text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-secondary cursor-pointer list-none inline-flex focus:outline-none">
+                      <summary
+                        aria-label={`Manage ${boardMember.displayName}`}
+                        className="text-muted-foreground hover:text-primary transition-colors p-2 rounded-lg hover:bg-secondary cursor-pointer list-none inline-flex focus:outline-none"
+                      >
                         <MoreVertical className="w-5 h-5" />
                       </summary>
                       <div className="absolute right-0 mt-2 z-50 w-[280px] bg-card border border-border rounded-xl shadow-xl p-4 text-left">
@@ -223,70 +262,92 @@ function BoardMembers() {
                           Manage Board Member
                         </h4>
 
-                        {/* Edit Form */}
-                        <form
-                          className="space-y-3 mb-4 border-b border-border pb-4"
-                          onSubmit={async (event) => {
-                            event.preventDefault()
-                            const formElement = event.currentTarget
-                            const form = new FormData(formElement)
-                            await updateBoardMember({
-                              data: {
-                                boardPosition: String(
-                                  form.get('boardPosition') ?? '',
-                                ),
-                                displayName: String(
-                                  form.get('displayName') ?? '',
-                                ),
-                                memberId: boardMember.memberId,
-                              },
-                            })
-                            await refresh()
-                            toast.success('Board Position updated.')
-                            formElement
-                              .closest('details')
-                              ?.removeAttribute('open')
-                          }}
-                        >
-                          <input
-                            className="flex h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                            defaultValue={boardMember.displayName}
-                            name="displayName"
-                            required
-                            placeholder="Display Name"
-                          />
-                          <input
-                            className="flex h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                            defaultValue={boardMember.boardPosition}
-                            name="boardPosition"
-                            required
-                            placeholder="Board Position"
-                          />
-                          <button
-                            type="submit"
-                            className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/80 px-2 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-center gap-1"
-                          >
-                            <Edit className="w-3 h-3" /> Save Details
-                          </button>
-                        </form>
-
-                        {/* Status Actions */}
                         <button
-                          onClick={async (e) => {
-                            await revokeBoardAuthority({
-                              data: { memberId: boardMember.memberId },
-                            })
-                            await refresh()
-                            toast.success('Board authority revoked.')
-                            e.currentTarget
+                          className="w-full mb-4 flex items-center justify-center gap-2 bg-secondary text-secondary-foreground hover:bg-secondary/80 px-2 py-1.5 rounded-md text-xs font-medium transition-colors"
+                          onClick={(event) => {
+                            event.currentTarget
                               .closest('details')
                               ?.removeAttribute('open')
+                            setProfileMemberId(boardMember.memberId)
                           }}
                           type="button"
-                          className="w-full flex items-center justify-center gap-2 text-destructive hover:bg-destructive/10 px-2 py-1.5 rounded-md text-xs font-medium transition-colors"
                         >
-                          <ShieldOff className="w-3 h-3" /> Revoke Authority
+                          <Globe className="w-3 h-3" /> Edit public profile
                         </button>
+
+                        {boardMember.isAdministrator ? (
+                          <p className="text-xs text-muted-foreground">
+                            Change this Administrator&rsquo;s position on the
+                            Members page.
+                          </p>
+                        ) : (
+                          <>
+                            {/* Edit Form */}
+                            <form
+                              className="space-y-3 mb-4 border-b border-border pb-4"
+                              onSubmit={async (event) => {
+                                event.preventDefault()
+                                const formElement = event.currentTarget
+                                const form = new FormData(formElement)
+                                await updateBoardMember({
+                                  data: {
+                                    boardPosition: String(
+                                      form.get('boardPosition') ?? '',
+                                    ),
+                                    displayName: String(
+                                      form.get('displayName') ?? '',
+                                    ),
+                                    memberId: boardMember.memberId,
+                                  },
+                                })
+                                await refresh()
+                                toast.success('Board Position updated.')
+                                formElement
+                                  .closest('details')
+                                  ?.removeAttribute('open')
+                              }}
+                            >
+                              <input
+                                className="flex h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                defaultValue={boardMember.displayName}
+                                name="displayName"
+                                required
+                                placeholder="Display Name"
+                              />
+                              <input
+                                className="flex h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                defaultValue={boardMember.boardPosition}
+                                name="boardPosition"
+                                required
+                                placeholder="Board Position"
+                              />
+                              <button
+                                type="submit"
+                                className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/80 px-2 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-center gap-1"
+                              >
+                                <Edit className="w-3 h-3" /> Save Details
+                              </button>
+                            </form>
+
+                            {/* Status Actions */}
+                            <button
+                              onClick={async (e) => {
+                                await revokeBoardAuthority({
+                                  data: { memberId: boardMember.memberId },
+                                })
+                                await refresh()
+                                toast.success('Board authority revoked.')
+                                e.currentTarget
+                                  .closest('details')
+                                  ?.removeAttribute('open')
+                              }}
+                              type="button"
+                              className="w-full flex items-center justify-center gap-2 text-destructive hover:bg-destructive/10 px-2 py-1.5 rounded-md text-xs font-medium transition-colors"
+                            >
+                              <ShieldOff className="w-3 h-3" /> Revoke Authority
+                            </button>
+                          </>
+                        )}
                       </div>
                     </details>
                   </td>
@@ -295,7 +356,7 @@ function BoardMembers() {
               {boardMembers.length === 0 && (
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="px-6 py-8 text-center text-sm text-muted-foreground"
                   >
                     No board members found.
@@ -313,6 +374,20 @@ function BoardMembers() {
           </p>
         </div>
       </div>
+
+      {profileBoardMember && (
+        <BoardProfileDialog
+          boardMember={profileBoardMember}
+          key={profileBoardMember.memberId}
+          onClose={() => setProfileMemberId(undefined)}
+          onPhotoChanged={refresh}
+          onSaved={async () => {
+            await refresh()
+            setProfileMemberId(undefined)
+            toast.success('Public profile saved.')
+          }}
+        />
+      )}
     </>
   )
 }

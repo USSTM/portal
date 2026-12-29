@@ -1,7 +1,7 @@
 # USSTM Portal Privacy Policy
 
 **Effective Date:** September 4, 2026  
-**Last Updated:** September 4, 2026
+**Last Updated:** December 28, 2026
 
 ---
 
@@ -58,6 +58,7 @@ When an admitted Member signs in using Google OAuth:
   - **Authorization Grants:** Specific organizational authority designations, including:
     - _Club Access:_ Associations with designated student clubs (e.g., Biology Course Union, Chemistry Society).
     - _Board Member Status:_ Your official executive or board title (e.g., "Vice President of Finance", "Director of Communications").
+    - _Editor Status:_ Authority to maintain website content.
     - _Administrator Status:_ Authority to manage members, clubs, resources, and events.
 
 ### C. Office Hours & Calendar Bookings
@@ -65,12 +66,19 @@ When an admitted Member signs in using Google OAuth:
 - **Booking Records:** When a Board Member reserves an Office Hours shift, the system records the date, time slot, and a snapshot of the Member's **Display Name** and **Board Position**.
 - _Public Visibility:_ The current and upcoming week's Office Hours calendar is publicly visible to all visitors so that TMU students know when student leaders are available in person for drop-in support.
 
+### Board Members on the USSTM website
+
+A Board Member's name and Board Position, and, if set, their photo, group, and public email address, are published on the USSTM website and through the unauthenticated public board API (`GET /api/v1/board`). The photo and public email are optional. An Administrator can hide a Board Member from the website. Removing a photo, losing Board Member authority, or being deactivated deletes the photo file, although file storage keeps earlier versions that can be recovered.
+
 ### D. Club & Event Management Data
 
-- **Club Information:** Club short name, full name, and club contact email address.
+- **Club Information:** Club short name, full name, and club contact email address, which stays private to the Portal.
+- **Public Club Profiles:** Club type, description, Instagram link, one other link, and public email address. These are published with the names of active clubs through the unauthenticated public Clubs API (`GET /api/v1/clubs`).
+- **Uploaded Files:** Club logos and other uploaded images and documents are stored in Amazon S3 in Canada. They are public to anyone with the link. Metadata, such as photo location, is removed from images. Metadata inside PDF documents is not removed.
 - **Event Listings:** Event title, description, start and end timestamps, physical location (e.g., campus room or address), owning club, and collaborating organizing clubs.
-- _Public Exposure:_ Event listings have no draft state; when created, event details are immediately published to the unauthenticated public Events API (`GET /api/v1/events`) for consumption by student-facing feeds and campus screens.
+- _Public Exposure:_ Events are published by default, and published event details are immediately available from the unauthenticated public Events API (`GET /api/v1/events`) for consumption by student-facing feeds and campus screens. Unpublished events are visible only to signed-in portal users.
 - _Internal Attribution:_ The system records the creating and editing Member IDs for internal accountability. This personal attribution is **confidential and strictly excluded** from the public Events API.
+- **Website Pages:** Published page titles, descriptions, and content are public, including through the unauthenticated public Pages API (`GET /api/v1/pages`). Every save of a page keeps a revision that records the author's email address. Revisions and author emails stay inside the Portal, visible to Editors, Administrators, and the Superuser, until the page is deleted.
 
 ### E. Administrative Audit Logs
 
@@ -125,11 +133,14 @@ We do not sell, rent, lease, or monetize your personal information. We disclose 
 1. **Publicly Visible Operational Features:**
    - **Office Hours Calendar:** Board Members' display names and board titles are visible to anyone viewing the Office Hours schedule.
    - **Public Events API:** Event titles, descriptions, schedules, locations, and participating club names are publicly exposed at `/api/v1/events` for integration with external campus calendars and student displays.
+   - **Public Clubs API:** Active clubs' names and public profiles are publicly exposed at `/api/v1/clubs`.
+   - **USSTM Website:** Board Members' names, positions, and optional photos and public emails are published on the website and exposed at `/api/v1/board`.
 2. **Internal USSTM Administration:**
    - Authorized Administrators and the deployment Superuser can view member rosters, club associations, and administrative audit logs for governance purposes.
 3. **Infrastructure & Service Providers:**
    - **Google Identity Services (Google LLC):** Facilitates identity verification via OAuth 2.0.
    - **Hosting Infrastructure:** The Portal and its PostgreSQL database run on a dedicated USSTM-controlled host in a secure Canadian data center, managed via automated Docker Compose deployments.
+   - **File Storage (Amazon Web Services):** Uploaded files are stored in Amazon S3 in Canada.
    - **Automated Encrypted Backups:** Database snapshots are encrypted and stored in secure off-host storage for disaster recovery and operational business continuity.
 4. **Legal and Safety Requirements:**
    - We may disclose information if required to do so by applicable law, a valid subpoena, court order, or university governance policy, or if we believe in good faith that disclosure is necessary to protect the safety, security, or integrity of USSTM, Toronto Metropolitan University, or our members.
@@ -144,7 +155,7 @@ Under our institutional records architecture ([ADR 0006](file:///docs/adr/0006-d
    - When a Member graduates, leaves USSTM, or is removed, their profile is marked as **`deactivated`** rather than permanently deleted.
    - **Immediate Impact of Deactivation:**
      - The individual is immediately blocked from signing in.
-     - All active authorization grants (Club Access, Board Member, Administrator) are revoked.
+     - All active authorization grants (Club Access, Board Member, Editor, Administrator) are revoked.
      - Any future Office Hours bookings are automatically canceled.
    - **Retention of Historical Records:**
      - Historical Office Hours shift bookings, event authorship records, and administrative audit entries remain intact.

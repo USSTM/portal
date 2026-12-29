@@ -8,6 +8,7 @@ COPY patches patches
 COPY apps/auth/package.json apps/auth/package.json
 COPY apps/portal/package.json apps/portal/package.json
 COPY packages/auth-session/package.json packages/auth-session/package.json
+COPY packages/content/package.json packages/content/package.json
 RUN pnpm install --frozen-lockfile
 
 COPY apps/auth apps/auth

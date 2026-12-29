@@ -12,3 +12,6 @@ test-results
 apps/portal/routeTree.gen.ts
 .DS_Store
 .scratch/legacy-export/
+
+# Local file storage used in development.
+.local-files/

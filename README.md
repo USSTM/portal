@@ -10,10 +10,13 @@ The USSTM Portal gives individuals explicit authority to act for USSTM and its a
 
 - **Public Events & Calendar**: Discover upcoming events across USSTM and affiliated clubs, complete with dates, locations, and participating club attribution.
 - **Public Events API**: Unauthenticated REST endpoint (`GET /api/v1/events`) with interval filtering, caching, and CORS support for external consumers.
+- **Club Profiles & Public Clubs API**: Clubs keep their own description, links, and public email up to date, published through `GET /api/v1/clubs`.
+- **Board Member Profiles & Public Board API**: Photos, groups, and ordering for the website's team page, published through `GET /api/v1/board`.
+- **Website Pages**: Editors write the website's pages in Markdoc, with revision history, published through `GET /api/v1/pages`.
 - **Office Hours**: Dedicated shift slot scheduling and shift booking management for USSTM Board Members.
 - **EPH 442B Room Booking**: Signed-in weekday room calendar from 8 AM to 10 PM, with Club and Board Member reservations, shared daily/weekly quotas, and Administrator booking on behalf.
 - **Resource Directory**: Curated operational links, funding forms, reimbursement guides, and room booking resources for active student leaders.
-- **Granular Authority & Grants**: Three fixed authorization levels (Club Access, Board Member, Administrator) managed by Administrators and anchored by a deployment Superuser.
+- **Granular Authority & Grants**: Four fixed authorization grants (Club Access, Board Member, Editor, Administrator) managed by Administrators and anchored by a deployment Superuser.
 - **Immutable Audit History**: Full traceability and audit logging for privileged administrative mutations.
 - **Secure Authentication**: Google OAuth 2.0 PKCE flow issuing cryptographically signed ECDSA (P-256) JWT session cookies.
 
@@ -29,7 +32,8 @@ usstm-portal/
 │   ├── portal/            # Main web application (TanStack Start, React 19, Vite, Tailwind CSS v4, Drizzle ORM)
 │   └── auth/              # Dedicated authentication service (Hono, Arctic, Google OAuth)
 ├── packages/
-│   └── auth-session/      # Shared session token schemas and cryptographic verification routines
+│   ├── auth-session/      # Shared session token schemas and cryptographic verification routines
+│   └── content/           # Markdoc tags and validation for website Pages
 ├── deployment/            # Production deployment tooling (Caddyfile, Docker Compose, Restic backups, deploy.sh)
 ├── docs/                  # Architecture Decision Records (ADRs), domain documentation, and API specifications
 └── tests/                 # End-to-end and production stack integration tests
@@ -159,6 +163,9 @@ This project enforces strict domain boundaries. Please refer to [`CONTEXT.md`](C
 - **Domain Model**: [`CONTEXT.md`](CONTEXT.md)
 - **Architecture Decision Records (ADRs)**: [`docs/adr/`](docs/adr/)
 - **Public Events API Specification**: [`docs/api/events.md`](docs/api/events.md)
+- **Public Clubs API Specification**: [`docs/api/clubs.md`](docs/api/clubs.md)
+- **Public Board API Specification**: [`docs/api/board.md`](docs/api/board.md)
+- **Public Pages API Specification**: [`docs/api/pages.md`](docs/api/pages.md)
 - **Production Deployment Guide**: [`docs/production-deployment.md`](docs/production-deployment.md)
 - **Agent Guidelines & Issue Tracking**: [`docs/agents/`](docs/agents/) and [`AGENTS.md`](AGENTS.md)
 

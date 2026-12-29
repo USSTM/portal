@@ -28,7 +28,7 @@
 	# Deferred (>) so these are the last word on the response, not stacked
 	# on top of whatever the upstream already set.
 	header {
-		>Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+		>Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'; img-src 'self' data: https://usstm-website-files.s3.ca-central-1.amazonaws.com; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
 		>Cross-Origin-Opener-Policy "same-origin"
 		>Permissions-Policy "camera=(), geolocation=(), microphone=()"
 		>Referrer-Policy "strict-origin-when-cross-origin"
@@ -36,7 +36,13 @@
 		>X-Content-Type-Options "nosniff"
 		>X-Frame-Options "DENY"
 	}
-	request_body {
+	# Only the upload route takes large bodies.
+	@upload path /api/uploads
+	request_body @upload {
+		max_size 32MB
+	}
+	@other not path /api/uploads
+	request_body @other {
 		max_size 1MB
 	}
 

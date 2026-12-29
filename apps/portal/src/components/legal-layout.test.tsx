@@ -30,6 +30,7 @@ describe('LegalLayout', () => {
     capabilities: {
       clubAccess: true,
       boardMember: false,
+      editor: false,
       administrator: false,
       superuser: false,
     },

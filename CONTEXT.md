@@ -40,6 +40,10 @@ _Avoid_: Board user, office-hours user
 The Administrator-managed organizational title displayed with a Board Member's name on the public Office Hours calendar.
 _Avoid_: Role, permission
 
+**Editor**:
+A Member authorized to maintain USSTM website content (Pages and their files), and nothing else. Administrators and the Superuser have the same abilities without holding the grant.
+_Avoid_: Content manager, webmaster, moderator
+
 **Administrator**:
 A Member authorized to manage non-administrator Members, grants, Clubs, Events, Resources, and Bookings, and who holds USSTM Club Access for as long as they remain an Administrator. Only the Superuser may create or modify an Administrator or any grant belonging to one. An Administrator may also hold other Club Access or Board Member authority.
 _Avoid_: Superuser, root user
@@ -48,10 +52,20 @@ _Avoid_: Superuser, root user
 The single deployment-owned identity with all Administrator authority and exclusive authority over Administrator access. The Superuser is not a Member and cannot be managed through the portal.
 _Avoid_: Administrator, root user
 
+## Website
+
+**Page**:
+A page of the USSTM website, written and published in the Portal: a title, description, address (slug), Markdoc body, and place in the navigation. An unpublished Page is not on the website. Every save is kept as a revision. The home page and the academic feedback form are not Pages.
+_Avoid_: Article, post, document, Resource
+
+**Built-in Page**:
+One of the Pages the website always has, such as Events or Team. It can be edited, but its address cannot change and it cannot be unpublished or deleted.
+_Avoid_: System page, fixed page
+
 ## Events
 
 **Event**:
-A publicly visible scheduled activity owned by one Club and optionally attributed to other participating Clubs.
+A scheduled activity owned by one Club and optionally attributed to other participating Clubs. A published Event is publicly visible; an unpublished Event holds a date and is visible only to signed-in Members and the Superuser.
 
 **Owning Club**:
 The Club responsible for an Event's details, organizer list, and lifecycle.

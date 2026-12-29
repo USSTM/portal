@@ -8,6 +8,7 @@ export type PublicEventsRange = { from?: Date; to?: Date }
 export async function listPublicEvents(range: PublicEventsRange = {}) {
   const db = getDb()
   const where = and(
+    eq(events.published, true),
     range.from ? gt(events.endAt, range.from) : undefined,
     range.to ? lt(events.startAt, range.to) : undefined,
   )

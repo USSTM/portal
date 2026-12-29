@@ -58,6 +58,18 @@ describeWithDatabase('public Events API', () => {
       clubId: organizer.id,
       eventId: overlapping.id,
     })
+    const [unpublished] = await db
+      .insert(events)
+      .values({
+        ...eventInput(
+          owner.id,
+          'Unpublished Event',
+          '2040-01-01T11:30:00Z',
+          '2040-01-01T13:00:00Z',
+        ),
+        published: false,
+      })
+      .returning()
     const allEvents = await listPublicEvents()
     expect(allEvents.events.map((event) => event.id)).toEqual(
       expect.arrayContaining([
@@ -66,6 +78,10 @@ describeWithDatabase('public Events API', () => {
         endsAtFrom.id,
         startsAtTo.id,
       ]),
+    )
+
+    expect(allEvents.events.map((event) => event.id)).not.toContain(
+      unpublished.id,
     )
 
     const response = await publicEvents(
@@ -102,6 +118,17 @@ describeWithDatabase('public Events API', () => {
         },
         startAt: '2040-01-01T11:00:00.000+00:00',
       }),
+    ])
+    expect(Object.keys(body.events[0]).sort()).toEqual([
+      'address',
+      'description',
+      'endAt',
+      'id',
+      'location',
+      'organizingClubs',
+      'owningClub',
+      'startAt',
+      'title',
     ])
     expect(body.events[0]).not.toHaveProperty('creatorMemberId')
     expect(body.events[0]).not.toHaveProperty('lastEditorMemberId')

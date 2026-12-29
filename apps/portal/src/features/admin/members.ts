@@ -1,6 +1,5 @@
 import {
   and,
-  count,
   desc,
   eq,
   exists,
@@ -19,14 +18,18 @@ import {
   boardMembers,
   clubAccess,
   clubs,
+  editors,
   members,
 } from '../../db/schema.js'
 import {
   cancelFutureBookingsForMember,
   updateFutureBookingSnapshots,
 } from '../office-hours/bookings.js'
+import { deleteBoardMember, deleteBoardPhoto } from '../board/board-photo.js'
+import type { FileStorage } from '../files/storage.js'
 import { requireUsstmClub } from './clubs.js'
 import { wasEverAdministrator } from './administrator-history.js'
+import { deactivateIfNoGrant } from './grants.js'
 import { cancelFutureRoomBBookings, lockRoomB } from '../room-b/bookings.js'
 
 type MemberInput = { actorEmail: string; memberId: string }
@@ -36,10 +39,12 @@ export async function createMemberWithClubAccess(input: {
   administrator?: boolean
   clubIds: string[]
   displayName: string
+  editor?: boolean
   email: string
 }) {
   const db = getDb()
   const administrator = input.administrator ?? false
+  const editor = input.editor ?? false
   return db.transaction(async (tx) => {
     const email = normalizeEmail(input.email)
     await requireEmailAvailable(tx, email, administrator)
@@ -48,7 +53,11 @@ export async function createMemberWithClubAccess(input: {
       const usstm = await requireUsstmClub(tx)
       if (!requestedClubIds.includes(usstm.id)) requestedClubIds.push(usstm.id)
     }
-    const clubIds = await requireActiveClubs(tx, requestedClubIds)
+    // Editor is a grant of its own, so it can be the only initial one.
+    const clubIds =
+      editor && requestedClubIds.length === 0
+        ? []
+        : await requireActiveClubs(tx, requestedClubIds)
     const [member] = await tx
       .insert(members)
       .values({
@@ -56,9 +65,14 @@ export async function createMemberWithClubAccess(input: {
         email,
       })
       .returning()
-    await tx
-      .insert(clubAccess)
-      .values(clubIds.map((clubId) => ({ clubId, memberId: member.id })))
+    if (clubIds.length > 0) {
+      await tx
+        .insert(clubAccess)
+        .values(clubIds.map((clubId) => ({ clubId, memberId: member.id })))
+    }
+    if (editor) {
+      await tx.insert(editors).values({ memberId: member.id })
+    }
     if (administrator) {
       await tx.insert(administrators).values({ memberId: member.id })
     }
@@ -71,6 +85,7 @@ export async function createMemberWithClubAccess(input: {
         administratorGrant: administrator,
         clubIds,
         displayName: member.displayName,
+        editorGrant: editor,
         email: member.email,
         lifecycle: member.lifecycle,
       },
@@ -114,25 +129,11 @@ export async function revokeClubAccess(
           eq(clubAccess.clubId, input.clubId),
         ),
       )
-    const [{ total: clubGrantCount }] = await tx
-      .select({ total: count() })
-      .from(clubAccess)
-      .where(eq(clubAccess.memberId, input.memberId))
-    const [{ total: boardGrantCount }] = await tx
-      .select({ total: count() })
-      .from(boardMembers)
-      .where(eq(boardMembers.memberId, input.memberId))
-    if (clubGrantCount + boardGrantCount === 0) {
-      await cancelFutureBookingsForMember(tx, input.memberId)
-      await cancelFutureRoomBBookings(tx, {
-        owner: { kind: 'boardMember', memberId: input.memberId },
-        actorEmail: input.actorEmail,
-      })
-      await tx
-        .update(members)
-        .set({ lifecycle: 'deactivated', updatedAt: new Date() })
-        .where(eq(members.id, input.memberId))
-    }
+    const deactivated = await deactivateIfNoGrant(
+      tx,
+      input.memberId,
+      input.actorEmail,
+    )
     await writeAudit(
       tx,
       input.actorEmail,
@@ -140,15 +141,18 @@ export async function revokeClubAccess(
       input.memberId,
       {
         clubId: input.clubId,
-        deactivated: clubGrantCount + boardGrantCount === 0,
+        deactivated,
       },
     )
   })
 }
 
-export async function deactivateMember(input: MemberInput) {
+export async function deactivateMember(
+  input: MemberInput,
+  storage?: FileStorage,
+) {
   const db = getDb()
-  return db.transaction(async (tx) => {
+  const photoKey = await db.transaction(async (tx) => {
     await lockRoomB(tx)
     await requireNonAdministratorMember(tx, input.memberId)
     const cancelledRoomBBookings = await cancelFutureRoomBBookings(tx, {
@@ -160,9 +164,8 @@ export async function deactivateMember(input: MemberInput) {
       input.memberId,
     )
     await tx.delete(clubAccess).where(eq(clubAccess.memberId, input.memberId))
-    await tx
-      .delete(boardMembers)
-      .where(eq(boardMembers.memberId, input.memberId))
+    await tx.delete(editors).where(eq(editors.memberId, input.memberId))
+    const removedPhotoKey = await deleteBoardMember(tx, input.memberId)
     await tx
       .update(members)
       .set({ lifecycle: 'deactivated', updatedAt: new Date() })
@@ -178,7 +181,9 @@ export async function deactivateMember(input: MemberInput) {
         revokedAllGrants: true,
       },
     )
+    return removedPhotoKey
   })
+  await deleteBoardPhoto(photoKey, storage)
 }
 
 export async function reactivateMember(
@@ -298,11 +303,13 @@ export async function browseMembers(input: {
       email: members.email,
       id: members.id,
       isAdministrator: administrators.memberId,
+      isEditor: editors.memberId,
       lifecycle: members.lifecycle,
     })
     .from(members)
     .leftJoin(administrators, eq(administrators.memberId, members.id))
     .leftJoin(boardMembers, eq(boardMembers.memberId, members.id))
+    .leftJoin(editors, eq(editors.memberId, members.id))
     .where(where)
     .orderBy(desc(members.updatedAt), desc(members.id))
   const memberIds = memberEntries.map((member) => member.id)
@@ -321,6 +328,7 @@ export async function browseMembers(input: {
     ...member,
     isAdministrator: member.isAdministrator !== null,
     isBoardMember: member.boardPosition !== null,
+    isEditor: member.isEditor !== null,
     grants: grants.filter((grant) => grant.memberId === member.id),
   }))
 }

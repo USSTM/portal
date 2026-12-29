@@ -22,7 +22,7 @@ Domain language is defined in [`CONTEXT.md`](../../CONTEXT.md). Architectural ra
 - Cross-domain single sign-on.
 - A public Event-listing page in this application.
 - A configurable Office Hours schedule.
-- A general CMS, file uploads, rich text, or nested Resource categories.
+- A general CMS, file uploads, rich text, or nested Resource categories. ([ADR-0021](../../docs/adr/0021-store-website-pages-in-the-portal.md) and the [website spec](../website/spec.md) add deliberately limited website Pages and file uploads; a general CMS and rich text remain non-goals.)
 - Bulk administration, CSV import/export, analytics, dashboards, or charts.
 - Internationalization; the initial application is English-only.
 - Real-time collaboration or optimistic mutation rollbacks.

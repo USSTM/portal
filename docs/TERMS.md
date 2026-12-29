@@ -1,7 +1,7 @@
 # USSTM Portal Terms of Service
 
 **Effective Date:** September 4, 2026  
-**Last Updated:** September 4, 2026
+**Last Updated:** December 28, 2026
 
 ---
 
@@ -61,7 +61,11 @@ Users of the Portal operate under defined roles and must comply with correspondi
 - Members designated as Board Members have authority to reserve and manage Office Hours shifts.
 - By booking a shift slot, you commit to staffing the designated USSTM Office Hours for the reserved duration. If you are unable to fulfill a scheduled shift, you must cancel your booking in advance through the Portal.
 
-### D. Administrators & Superuser
+### D. Editors
+
+- Members designated as Editors have authority to maintain USSTM website content. Editor authority grants no access to Club, event, Member, or Board Member management.
+
+### E. Administrators & Superuser
 
 - Administrators possess privileged authority to manage member grants, clubs, resources, and event overrides.
 - Privileged administrative mutations are subject to immutable audit logging ([ADR 0010](file:///docs/adr/0006-deactivate-members-instead-of-deleting-them.md)). Privileged access must be exercised strictly for official USSTM governance and in good faith.
@@ -84,8 +88,8 @@ When accessing or using the Portal or its APIs, you agree that you **will not**:
 ## 6. Events Publishing & Content Ownership
 
 1. **Immediate Public Publication ([ADR 0005](file:///docs/adr/0005-expose-events-through-a-public-api.md)):**
-   - The Portal does not support draft states for events. Creating an event immediately publishes it to the public web interface and the public Events API (`GET /api/v1/events`).
-   - You are responsible for reviewing event details (start and end times, room locations, addresses) for accuracy prior to submission.
+   - Events are published by default. Creating a published event immediately publishes it to the public web interface and the public Events API (`GET /api/v1/events`). An unpublished event is visible only to signed-in portal users and may be published later.
+   - You are responsible for reviewing event details (start and end times, room locations, addresses) for accuracy prior to publication.
 2. **License to Submitted Content:**
    - By creating events or publishing information on the Portal, you grant USSTM a non-exclusive, worldwide, royalty-free license to host, display, reproduce, format, and distribute the content across USSTM platforms, student displays, feeds, and public APIs.
 3. **Administrative Moderation & Overrides:**
@@ -100,7 +104,7 @@ When accessing or using the Portal or its APIs, you agree that you **will not**:
    - When a Member's last remaining authorization grant is revoked, the account is automatically deactivated.
 2. **Consequences of Deactivation:**
    - Immediate termination and blocking of sign-in capabilities.
-   - Automatic revocation of all authority grants (Club Access, Board Member, Administrator).
+   - Automatic revocation of all authority grants (Club Access, Board Member, Editor, Administrator).
    - Immediate cancellation of all upcoming/future Office Hours bookings.
 3. **Preservation of Institutional Audit Records:**
    - In accordance with ADR 0006, deactivation does not permanently purge past activity. Past bookings, event authorship records, and immutable administrative audit logs are retained to ensure organizational accountability, legal compliance, and historical continuity.

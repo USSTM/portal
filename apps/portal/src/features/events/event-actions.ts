@@ -103,7 +103,7 @@ export const getOrganizerClubs = createServerFn({ method: 'GET' }).handler(
   async () => {
     const identity = await resolvePortalIdentity()
     if (identity.kind !== 'administrator' && identity.kind !== 'superuser') {
-      await requireEventMember(identity)
+      requireSignedInMember(identity)
     }
     return getDb()
       .select({
@@ -131,11 +131,11 @@ export const getEvents = createServerFn({ method: 'GET' })
       identity.kind === 'administrator' || identity.kind === 'superuser'
     const actorEmail = isPrivileged
       ? identity.email
-      : await requireEventMember(identity)
+      : requireSignedInMember(identity)
     const result = await listEvents({
       ...data,
       actorEmail,
-      canViewAll: isPrivileged,
+      canManageAll: isPrivileged,
     })
     return {
       ...result,
@@ -169,7 +169,7 @@ export const getEventCreationClubs = createServerFn({ method: 'GET' }).handler(
         .where(eq(clubs.lifecycle, 'active'))
         .orderBy(clubs.fullName)
     }
-    const actorEmail = await requireEventMember(identity)
+    const actorEmail = requireSignedInMember(identity)
     return getDb()
       .select({
         fullName: clubs.fullName,
@@ -189,10 +189,16 @@ export const getEventCreationClubs = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-async function requireEventMember(
-  identity?: Awaited<ReturnType<typeof resolvePortalIdentity>>,
+// Reading Events needs only a signed-in Member; changing them needs Club Access.
+function requireSignedInMember(
+  identity: Awaited<ReturnType<typeof resolvePortalIdentity>>,
 ) {
-  identity ??= await resolvePortalIdentity()
+  if (identity.kind !== 'member') throw new Error('Access denied')
+  return identity.email
+}
+
+async function requireEventMember() {
+  const identity = await resolvePortalIdentity()
   if (identity.kind !== 'member') throw new Error('Access denied')
   const activeClubAccess = await getDb()
     .select({ clubId: clubAccess.clubId })

@@ -7,3 +7,5 @@ Each public Event includes its stable ID, title, description, location, address,
 The feed accepts only `GET` and `HEAD`, allows credential-free requests from any origin, and uses a short public cache lifetime. Mutation methods are not exposed on the public route.
 
 The versioned endpoint is `GET /api/v1/events` with optional RFC 3339 `from` and `to` parameters. A bounded query returns Events that overlap the requested interval, results are ordered by start timestamp ascending, and the response shape is `{ "events": [...] }`; invalid ranges return `400`. Omitting both filters returns all Events, with no pagination initially.
+
+Revised by [ADR-0019](0019-let-clubs-unpublish-events.md): Events have a published state, and the API returns only published Events.

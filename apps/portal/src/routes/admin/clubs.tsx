@@ -19,6 +19,7 @@ import {
   getClubs,
   reactivateClubAction,
 } from '../../features/admin/club-actions'
+import { ClubProfileDialog } from '../../components/club-profile-dialog'
 
 const searchSchema = z.object({
   lifecycle: z.enum(['active', 'archived']).optional(),
@@ -41,6 +42,8 @@ function Clubs() {
   const archiveClub = useServerFn(archiveClubAction)
   const reactivateClub = useServerFn(reactivateClubAction)
   const [error, setError] = useState<string>()
+  const [profileClubId, setProfileClubId] = useState<string>()
+  const profileClub = entries.find((club) => club.id === profileClubId)
 
   async function refresh() {
     await router.invalidate()
@@ -291,6 +294,21 @@ function Clubs() {
                           </button>
                         </form>
 
+                        {club.protected ? null : (
+                          <button
+                            className="w-full mb-2 bg-secondary text-secondary-foreground hover:bg-secondary/80 px-2 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-center gap-1"
+                            onClick={(event) => {
+                              event.currentTarget
+                                .closest('details')
+                                ?.removeAttribute('open')
+                              setProfileClubId(club.id)
+                            }}
+                            type="button"
+                          >
+                            <Edit className="w-3 h-3" /> Edit public profile
+                          </button>
+                        )}
+
                         {/* Status Actions */}
                         <button
                           onClick={async (e) => {
@@ -352,6 +370,20 @@ function Clubs() {
           <p className="text-sm text-muted-foreground">Total: {total} Clubs</p>
         </div>
       </div>
+
+      {profileClub ? (
+        <ClubProfileDialog
+          club={profileClub}
+          key={profileClub.id}
+          onClose={() => setProfileClubId(undefined)}
+          onLogoChanged={refresh}
+          onSaved={async () => {
+            await refresh()
+            setProfileClubId(undefined)
+            toast.success('Club profile saved.')
+          }}
+        />
+      ) : null}
     </>
   )
 }

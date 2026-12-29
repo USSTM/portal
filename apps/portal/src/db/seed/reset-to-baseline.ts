@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 import { sql } from 'drizzle-orm'
@@ -18,6 +19,12 @@ const representativeFixturesPath = fileURLToPath(
   new URL('../../migrations/legacy/fixtures/representative/', import.meta.url),
 )
 
+// The migration is the only definition of the built-in Pages.
+const builtInPagesPath = new URL(
+  '../../../drizzle/0023_add-built-in-pages.sql',
+  import.meta.url,
+)
+
 const MUTABLE_TABLES = [
   'administrators',
   'audit_entries',
@@ -25,9 +32,12 @@ const MUTABLE_TABLES = [
   'bookings',
   'club_access',
   'clubs',
+  'editors',
   'event_organizers',
   'events',
   'members',
+  'page_revisions',
+  'pages',
   'resources',
   'room_b_bookings',
   'shift_slots',
@@ -57,7 +67,7 @@ export interface BaselineReport {
 /**
  * Truncates every mutable table and reseeds it to the production day-one
  * baseline: legacy Clubs/Events/Organizers (representative fixtures) plus the
- * curated Resources and Office Hours Shift Slots.
+ * curated Resources, Office Hours Shift Slots, and built-in Pages.
  */
 export async function resetDatabaseToBaseline(): Promise<BaselineReport> {
   assertTestDatabase()
@@ -69,6 +79,7 @@ export async function resetDatabaseToBaseline(): Promise<BaselineReport> {
   )
 
   await ensureUsstmClub()
+  await getDb().execute(sql.raw(await readFile(builtInPagesPath, 'utf8')))
 
   const legacyExport = await loadLegacyExport(representativeFixturesPath)
   const legacyReport = await importLegacyExport(legacyExport)

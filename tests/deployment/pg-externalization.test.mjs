@@ -104,6 +104,34 @@ test('a server function that touches the database does not crash on import', asy
   )
 })
 
+// sharp has native binaries that Nitro does not trace (see
+// apps/portal/scripts/copy-sharp-binaries.mjs). Load them from the build output
+// itself, so a copy elsewhere in the workspace cannot mask a missing one.
+test('the build output carries a working sharp', () => {
+  execFileSync(
+    'node',
+    [
+      '--input-type=module',
+      '--eval',
+      `const { default: sharp } = await import('./node_modules/sharp/dist/index.mjs')
+      await sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } }).webp().toBuffer()`,
+    ],
+    { cwd: join(portalDir, '.output/server'), stdio: 'pipe' },
+  )
+})
+
+test('the upload route is served and rejects cross-site requests', async () => {
+  const response = await fetch(`http://127.0.0.1:${port}/api/uploads`, {
+    method: 'POST',
+    headers: { origin: 'https://evil.example' },
+  })
+
+  assert.equal(response.status, 403)
+  assert.deepEqual(await response.json(), {
+    error: 'This request came from another site.',
+  })
+})
+
 async function findServerFunctionId(name) {
   const buildDir = join(portalDir, '.output/server/chunks/build')
   const pending = [buildDir]

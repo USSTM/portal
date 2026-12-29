@@ -33,6 +33,7 @@ export async function createEvent(input: {
   description: string
   endAt: Date
   location: string
+  published?: boolean
   owningClubId: string
   startAt: Date
   title: string
@@ -74,6 +75,7 @@ export async function createEvent(input: {
         lastEditorMemberId: authority.memberId,
         location: input.location.trim(),
         owningClubId: input.owningClubId,
+        published: input.published,
         startAt: input.startAt,
         title: input.title.trim(),
         updatedAt: new Date(),
@@ -90,6 +92,7 @@ export async function editEvent(input: {
   endAt: Date
   eventId: string
   location: string
+  published?: boolean
   startAt: Date
   title: string
   updatedAt: Date
@@ -136,6 +139,7 @@ export async function editEvent(input: {
         endAt: input.endAt,
         lastEditorMemberId: editor.memberId,
         location: input.location.trim(),
+        published: input.published,
         startAt: input.startAt,
         title: input.title.trim(),
         updatedAt: new Date(
@@ -220,6 +224,7 @@ export async function overrideEditEvent(input: {
   endAt: Date
   eventId: string
   location: string
+  published?: boolean
   owningClubId: string
   startAt: Date
   title: string
@@ -256,6 +261,7 @@ export async function overrideEditEvent(input: {
         lastEditorMemberId: editor?.id ?? null,
         location: input.location.trim(),
         owningClubId: input.owningClubId,
+        published: input.published,
         startAt: input.startAt,
         title: input.title.trim(),
         updatedAt: new Date(
@@ -284,6 +290,7 @@ export async function overrideEditEvent(input: {
         endAt: event.endAt.toISOString(),
         location: event.location,
         owningClubId: event.owningClubId,
+        published: event.published,
         startAt: event.startAt.toISOString(),
         title: event.title,
       },
@@ -300,6 +307,7 @@ export async function overrideCreateEvent(input: {
   description: string
   endAt: Date
   location: string
+  published?: boolean
   owningClubId: string
   startAt: Date
   title: string
@@ -326,6 +334,7 @@ export async function overrideCreateEvent(input: {
         location: input.location.trim(),
         lastEditorMemberId: creator?.id ?? null,
         owningClubId: input.owningClubId,
+        published: input.published,
         startAt: input.startAt,
         title: input.title.trim(),
         updatedAt: new Date(),
@@ -340,6 +349,7 @@ export async function overrideCreateEvent(input: {
         endAt: event.endAt.toISOString(),
         location: event.location,
         owningClubId: event.owningClubId,
+        published: event.published,
         startAt: event.startAt.toISOString(),
         title: event.title,
       },
@@ -367,9 +377,13 @@ async function privilegedActorMember(
   ).at(0)
 }
 
+/**
+ * Every Club's Events, so Clubs can spot conflicts. Seeing one grants no
+ * authority over it: `canManage` says whether the actor may change it.
+ */
 export async function listEvents(input: {
   actorEmail: string
-  canViewAll?: boolean
+  canManageAll?: boolean
   page: number
   search?: string
   view: 'past' | 'upcoming'
@@ -377,40 +391,9 @@ export async function listEvents(input: {
 }) {
   const db = getDb()
   const now = input.now ?? new Date()
-  const accessibleClub = input.canViewAll
-    ? undefined
-    : exists(
-        db
-          .select({ memberId: clubAccess.memberId })
-          .from(clubAccess)
-          .innerJoin(members, eq(members.id, clubAccess.memberId))
-          .where(
-            and(
-              eq(clubAccess.clubId, events.owningClubId),
-              eq(members.email, input.actorEmail),
-              eq(members.lifecycle, 'active'),
-            ),
-          ),
-      )
-  const organizerAccess = input.canViewAll
-    ? undefined
-    : exists(
-        db
-          .select({ eventId: eventOrganizers.eventId })
-          .from(eventOrganizers)
-          .innerJoin(clubAccess, eq(clubAccess.clubId, eventOrganizers.clubId))
-          .innerJoin(members, eq(members.id, clubAccess.memberId))
-          .where(
-            and(
-              eq(eventOrganizers.eventId, events.id),
-              eq(members.email, input.actorEmail),
-              eq(members.lifecycle, 'active'),
-            ),
-          ),
-      )
   const creators = alias(members, 'event_creators')
   const editors = alias(members, 'event_editors')
-  const ownerAccess: SQL<boolean> | undefined = input.canViewAll
+  const ownerAccess: SQL<boolean> | undefined = input.canManageAll
     ? undefined
     : (exists(
         db
@@ -437,7 +420,6 @@ export async function listEvents(input: {
       )
     : undefined
   const where = and(
-    input.canViewAll ? undefined : or(accessibleClub, organizerAccess),
     input.view === 'upcoming' ? gt(events.endAt, now) : lte(events.endAt, now),
     textMatches,
   )
@@ -449,7 +431,7 @@ export async function listEvents(input: {
   const entries = await db
     .select({
       address: events.address,
-      canManage: input.canViewAll ? sql<boolean>`true` : ownerAccess!,
+      canManage: input.canManageAll ? sql<boolean>`true` : ownerAccess!,
       creatorDisplayName: creators.displayName,
       description: events.description,
       endAt: events.endAt,
@@ -459,6 +441,7 @@ export async function listEvents(input: {
       owningClubId: events.owningClubId,
       owningClubName: clubs.fullName,
       owningClubShortName: clubs.shortName,
+      published: events.published,
       startAt: events.startAt,
       title: events.title,
       updatedAt: events.updatedAt,

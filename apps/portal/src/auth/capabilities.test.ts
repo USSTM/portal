@@ -8,6 +8,7 @@ describe('navigationForCapabilities', () => {
       navigationForCapabilities({
         clubAccess: true,
         boardMember: false,
+        editor: false,
         administrator: false,
         superuser: false,
       }),
@@ -61,6 +62,7 @@ describe('navigationForCapabilities', () => {
       navigationForCapabilities({
         clubAccess: false,
         boardMember: true,
+        editor: false,
         administrator: false,
         superuser: false,
       }),
@@ -86,6 +88,11 @@ describe('navigationForCapabilities', () => {
         description: 'Useful links and resources.',
       },
       {
+        label: 'Events',
+        to: '/events',
+        description: 'See events from every club.',
+      },
+      {
         label: 'Board Member',
         to: '/account',
         hash: 'board-position',
@@ -109,11 +116,13 @@ describe('navigationForCapabilities', () => {
       navigationForCapabilities({
         clubAccess: false,
         boardMember: false,
+        editor: false,
         administrator: false,
         superuser: true,
       }),
     ).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ to: '/admin/pages' }),
         {
           label: 'Members',
           to: '/admin/members',
@@ -135,6 +144,7 @@ describe('navigationForCapabilities', () => {
       navigationForCapabilities({
         clubAccess: false,
         boardMember: false,
+        editor: false,
         administrator: true,
         superuser: false,
       }),
@@ -175,6 +185,12 @@ describe('navigationForCapabilities', () => {
         description: 'View EPH 442B availability and manage reservations.',
       },
       {
+        label: 'Pages',
+        to: '/admin/pages',
+        description: 'Write and publish website pages.',
+        section: 'admin',
+      },
+      {
         label: 'Members',
         to: '/admin/members',
         description: 'Manage USSTM members.',
@@ -204,6 +220,48 @@ describe('navigationForCapabilities', () => {
         description: 'View audit history.',
         section: 'admin',
       },
+    ])
+  })
+})
+
+describe('Club profile navigation', () => {
+  const capabilities = {
+    clubAccess: true,
+    boardMember: false,
+    editor: false,
+    administrator: false,
+    superuser: false,
+  }
+
+  it('is shown only to people who can edit a Club profile', () => {
+    expect(
+      navigationForCapabilities({ ...capabilities, clubProfile: true }),
+    ).toContainEqual(expect.objectContaining({ to: '/clubs' }))
+    expect(
+      navigationForCapabilities({ ...capabilities, clubProfile: false }),
+    ).not.toContainEqual(expect.objectContaining({ to: '/clubs' }))
+  })
+})
+
+describe('Editor navigation', () => {
+  it('adds read-only Events and Pages to what any signed-in Member sees', () => {
+    const navigation = navigationForCapabilities({
+      clubAccess: false,
+      boardMember: false,
+      editor: true,
+      administrator: false,
+      superuser: false,
+    })
+
+    expect(navigation.map((item) => item.to)).toEqual([
+      '/',
+      '/account',
+      '/contact',
+      '/resources',
+      '/events',
+      '/office-hours',
+      '/room-b',
+      '/admin/pages',
     ])
   })
 })

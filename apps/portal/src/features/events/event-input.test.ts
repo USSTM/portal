@@ -20,6 +20,13 @@ describe('eventInput', () => {
     expect(result.endAt.toISOString()).toBe('2026-09-12T16:00:00.000Z')
   })
 
+  it('keeps the published state, leaving it unset when omitted', () => {
+    expect(
+      eventInput.parse({ ...validEvent, published: false }).published,
+    ).toBe(false)
+    expect(eventInput.parse(validEvent).published).toBeUndefined()
+  })
+
   it('rejects events shorter than one hour', () => {
     expect(() =>
       eventInput.parse({ ...validEvent, endAt: '2026-09-12T10:59' }),

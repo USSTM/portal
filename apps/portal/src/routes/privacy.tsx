@@ -22,7 +22,7 @@ function PrivacyRoute() {
       currentDocument="privacy"
       shell={shell}
       title="Privacy Policy"
-      lastUpdated="September 4, 2026"
+      lastUpdated="December 28, 2026"
     >
       <h2>1. Introduction &amp; Overview</h2>
       <p>
@@ -178,6 +178,9 @@ function PrivacyRoute() {
                   title (e.g., &ldquo;Vice President of Finance&rdquo;).
                 </li>
                 <li>
+                  <em>Editor Status:</em> Authority to maintain website content.
+                </li>
+                <li>
                   <em>Administrator Status:</em> Authority to manage members,
                   clubs, resources, and events.
                 </li>
@@ -203,11 +206,34 @@ function PrivacyRoute() {
         </li>
       </ul>
 
+      <p>
+        <em>Board Members on the USSTM website:</em> A Board Member&rsquo;s name
+        and Board Position, and, if set, their photo, group, and public email
+        address, are published on the USSTM website and through the
+        unauthenticated public board API (<code>GET /api/v1/board</code>). The
+        photo and public email are optional. An Administrator can hide a Board
+        Member from the website. Removing a photo, losing Board Member
+        authority, or being deactivated deletes the photo file, although file
+        storage keeps earlier versions that can be recovered.
+      </p>
+
       <h3>D. Club &amp; Event Management Data</h3>
       <ul>
         <li>
           <strong>Club Information:</strong> Club short name, full name, and
-          club contact email address.
+          club contact email address, which stays private to the Portal.
+        </li>
+        <li>
+          <strong>Public Club Profiles:</strong> Club type, description,
+          Instagram link, one other link, and public email address. These are
+          published with the names of active clubs through the unauthenticated
+          public Clubs API (<code>GET /api/v1/clubs</code>).
+        </li>
+        <li>
+          <strong>Uploaded Files:</strong> Club logos and other uploaded images
+          and documents are stored in Amazon S3 in Canada. They are public to
+          anyone with the link. Metadata, such as photo location, is removed
+          from images. Metadata inside PDF documents is not removed.
         </li>
         <li>
           <strong>Event Listings:</strong> Event title, description, start and
@@ -215,16 +241,25 @@ function PrivacyRoute() {
           owning club, and collaborating organizing clubs.
         </li>
         <li>
-          <em>Public Exposure:</em> Event listings have no draft state; when
-          created, event details are immediately published to the
+          <em>Public Exposure:</em> Events are published by default, and
+          published event details are immediately available from the
           unauthenticated public Events API (<code>GET /api/v1/events</code>)
           for consumption by student-facing feeds and campus screens.
+          Unpublished events are visible only to signed-in portal users.
         </li>
         <li>
           <em>Internal Attribution:</em> The system records the creating and
           editing Member IDs for internal accountability. This personal
           attribution is <strong>confidential and strictly excluded</strong>{' '}
           from the public Events API.
+        </li>
+        <li>
+          <strong>Website Pages:</strong> Published page titles, descriptions,
+          and content are public, including through the unauthenticated public
+          Pages API (<code>GET /api/v1/pages</code>). Every save of a page keeps
+          a revision that records the author&rsquo;s email address. Revisions
+          and author emails stay inside the Portal, visible to Editors,
+          Administrators, and the Superuser, until the page is deleted.
         </li>
       </ul>
 
@@ -386,8 +421,11 @@ function PrivacyRoute() {
         <li>
           <strong>Publicly Visible Operational Features:</strong> Board
           Members&rsquo; display names and board titles on the Office Hours
-          calendar, and event listings on the public Events API (
-          <code>GET /api/v1/events</code>).
+          calendar, event listings on the public Events API (
+          <code>GET /api/v1/events</code>), club profiles on the public Clubs
+          API (<code>GET /api/v1/clubs</code>), and Board Members&rsquo; names,
+          positions, and optional photos and public emails on the USSTM website
+          (<code>GET /api/v1/board</code>).
         </li>
         <li>
           <strong>Internal USSTM Administration:</strong> Authorized
@@ -399,7 +437,7 @@ function PrivacyRoute() {
           <strong>Infrastructure &amp; Service Providers:</strong> Google LLC
           (Identity Services for OAuth 2.0) and our self-hosted virtual private
           server in Canada with encrypted off-host automated disaster recovery
-          backups.
+          backups. Uploaded files are stored in Amazon S3 in Canada.
         </li>
         <li>
           <strong>Legal &amp; Safety Requirements:</strong> If required by

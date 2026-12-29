@@ -27,6 +27,7 @@ import {
   Menu,
   X,
   Users,
+  FileText,
   Tent,
   History,
   Settings,
@@ -93,11 +94,14 @@ function NavIcon({ label, className }: { label: string; className?: string }) {
       return <Calendar className={className} />
     case 'Account':
       return <User className={className} />
+    case 'Pages':
+      return <FileText className={className} />
     case 'Members':
     case 'Board members':
       return <Users className={className} />
     case 'Clubs':
     case 'Club Access':
+    case 'Club profile':
       return <Tent className={className} />
     case 'Audit History':
       return <History className={className} />

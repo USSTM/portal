@@ -7,14 +7,18 @@ import {
   boardMembers,
   clubAccess,
   clubs,
+  editors,
   members,
 } from '../../db/schema.js'
 import {
   cancelFutureBookingsForMember,
   updateFutureBookingSnapshots,
 } from '../office-hours/bookings.js'
+import { deleteBoardMember, deleteBoardPhoto } from '../board/board-photo.js'
+import type { FileStorage } from '../files/storage.js'
 import { requireUsstmClub } from './clubs.js'
 import { wasEverAdministrator } from './administrator-history.js'
+import { deactivateIfNoGrant } from './grants.js'
 import { cancelFutureRoomBBookings, lockRoomB } from '../room-b/bookings.js'
 
 type AdministratorInput = {
@@ -67,9 +71,12 @@ export async function editAdministrator(
   })
 }
 
-export async function deactivateAdministrator(input: AdministratorInput) {
+export async function deactivateAdministrator(
+  input: AdministratorInput,
+  storage?: FileStorage,
+) {
   const db = getDb()
-  return db.transaction(async (tx) => {
+  const photoKey = await db.transaction(async (tx) => {
     await lockRoomB(tx)
     await requireAdministrator(tx, input.memberId)
     const cancelledRoomBBookings = await cancelFutureRoomBBookings(tx, {
@@ -81,9 +88,8 @@ export async function deactivateAdministrator(input: AdministratorInput) {
       input.memberId,
     )
     await tx.delete(clubAccess).where(eq(clubAccess.memberId, input.memberId))
-    await tx
-      .delete(boardMembers)
-      .where(eq(boardMembers.memberId, input.memberId))
+    await tx.delete(editors).where(eq(editors.memberId, input.memberId))
+    const removedPhotoKey = await deleteBoardMember(tx, input.memberId)
     await tx
       .delete(administrators)
       .where(eq(administrators.memberId, input.memberId))
@@ -100,11 +106,13 @@ export async function deactivateAdministrator(input: AdministratorInput) {
         administratorGrant: false,
         cancelledFutureBookings,
         cancelledRoomBBookings,
-      lifecycle: 'deactivated',
+        lifecycle: 'deactivated',
         revokedAllGrants: true,
       },
     )
+    return removedPhotoKey
   })
+  await deleteBoardPhoto(photoKey, storage)
 }
 
 export async function reactivateAdministrator(
@@ -218,10 +226,16 @@ export async function grantAdministrator(input: AdministratorInput) {
 export async function revokeAdministrator(input: AdministratorInput) {
   const db = getDb()
   return db.transaction(async (tx) => {
+    await lockRoomB(tx)
     await requireAdministrator(tx, input.memberId)
     await tx
       .delete(administrators)
       .where(eq(administrators.memberId, input.memberId))
+    const deactivated = await deactivateIfNoGrant(
+      tx,
+      input.memberId,
+      input.actorEmail,
+    )
     await writeAudit(
       tx,
       input.actorEmail,
@@ -229,6 +243,7 @@ export async function revokeAdministrator(input: AdministratorInput) {
       input.memberId,
       {
         administratorGrant: false,
+        deactivated,
       },
     )
   })
@@ -345,9 +360,10 @@ export async function updateAdministratorBoardPosition(
 
 export async function revokeBoardPositionFromAdministrator(
   input: AdministratorInput,
+  storage?: FileStorage,
 ) {
   const db = getDb()
-  return db.transaction(async (tx) => {
+  const photoKey = await db.transaction(async (tx) => {
     await lockRoomB(tx)
     await requireAdministrator(tx, input.memberId)
     await requireBoardMember(tx, input.memberId)
@@ -359,9 +375,7 @@ export async function revokeBoardPositionFromAdministrator(
       tx,
       input.memberId,
     )
-    await tx
-      .delete(boardMembers)
-      .where(eq(boardMembers.memberId, input.memberId))
+    const removedPhotoKey = await deleteBoardMember(tx, input.memberId)
     await writeAudit(
       tx,
       input.actorEmail,
@@ -370,9 +384,11 @@ export async function revokeBoardPositionFromAdministrator(
       {
         cancelledFutureBookings,
         cancelledRoomBBookings,
-    },
+      },
     )
+    return removedPhotoKey
   })
+  await deleteBoardPhoto(photoKey, storage)
 }
 
 async function requireActiveClub(tx: Transaction, clubId: string) {

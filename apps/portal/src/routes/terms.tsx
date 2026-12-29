@@ -22,7 +22,7 @@ function TermsRoute() {
       currentDocument="terms"
       shell={shell}
       title="Terms of Service"
-      lastUpdated="September 4, 2026"
+      lastUpdated="December 28, 2026"
     >
       <h2>1. Acceptance of Terms</h2>
       <p>
@@ -124,6 +124,11 @@ function TermsRoute() {
           shift, you must cancel your booking in advance through the Portal.
         </li>
         <li>
+          <strong>Editors:</strong> Members designated as Editors have authority
+          to maintain USSTM website content. Editor authority grants no access
+          to Club, event, Member, or Board Member management.
+        </li>
+        <li>
           <strong>Administrators &amp; Superuser:</strong> Administrators
           possess privileged authority to manage member grants, clubs,
           resources, and event overrides. Privileged administrative mutations
@@ -177,11 +182,12 @@ function TermsRoute() {
       <h2>6. Events Publishing &amp; Content Ownership</h2>
       <ol>
         <li>
-          <strong>Immediate Public Publication:</strong> The Portal does not
-          support draft states for events. Creating an event immediately
-          publishes it to the public web interface and the public Events API (
-          <code>GET /api/v1/events</code>). You are responsible for reviewing
-          event details for accuracy prior to submission.
+          <strong>Public Publication:</strong> Events are published by default.
+          Creating a published event immediately publishes it to the public web
+          interface and the public Events API (<code>GET /api/v1/events</code>).
+          An unpublished event is visible only to signed-in portal users and may
+          be published later. You are responsible for reviewing event details
+          for accuracy prior to publication.
         </li>
         <li>
           <strong>License to Submitted Content:</strong> By creating events or

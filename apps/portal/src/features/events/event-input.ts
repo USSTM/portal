@@ -7,6 +7,7 @@ const eventDetailsInput = z.object({
   description: z.string().trim().min(10).max(1000),
   endAt: localDateTime,
   location: z.string().trim().min(1).max(200),
+  published: z.boolean().optional(),
   startAt: localDateTime,
   title: z.string().trim().min(3).max(100),
 })

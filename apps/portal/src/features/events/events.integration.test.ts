@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { getDb } from '../../db/index.js'
 import {
   auditEntries,
+  boardMembers,
   clubAccess,
   clubs,
   eventOrganizers,
@@ -121,12 +122,14 @@ describeWithDatabase('Club Events', () => {
     const now = new Date('2030-01-01T12:00:00Z')
     const upcoming = await listEvents({
       actorEmail: member.email,
+      search: club.shortName,
       now,
       page: 1,
       view: 'upcoming',
     })
     const past = await listEvents({
       actorEmail: member.email,
+      search: club.shortName,
       now,
       page: 1,
       view: 'past',
@@ -384,6 +387,175 @@ describeWithDatabase('Club Events', () => {
         'event.updated',
         'event.deleted',
       ]),
+    )
+  })
+})
+
+describeWithDatabase('Unpublished Events', () => {
+  const now = new Date('2029-01-01T00:00:00Z')
+
+  it('publishes by default', async () => {
+    const { club, member } = await createAuthorizedMember()
+    const db = getDb()
+
+    const [inserted] = await db
+      .insert(events)
+      .values(eventInput(club.id))
+      .returning()
+    const created = await createEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+    })
+    const overrideCreated = await overrideCreateEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+    })
+
+    expect(inserted.published).toBe(true)
+    expect(created.published).toBe(true)
+    expect(overrideCreated.published).toBe(true)
+  })
+
+  it('lets whoever can edit an Event publish or unpublish it', async () => {
+    const { club, member } = await createAuthorizedMember()
+    const db = getDb()
+    const created = await createEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+      published: false,
+    })
+    expect(created.published).toBe(false)
+
+    const published = await editEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+      eventId: created.id,
+      published: true,
+      updatedAt: created.updatedAt,
+    })
+    expect(published.published).toBe(true)
+    const unpublished = await editEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+      eventId: created.id,
+      published: false,
+      updatedAt: published.updatedAt,
+    })
+    expect(unpublished.published).toBe(false)
+    // Leaving the field out must not publish the Event.
+    const retitled = await editEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+      eventId: created.id,
+      title: 'Retitled Event',
+      updatedAt: unpublished.updatedAt,
+    })
+    expect(retitled.published).toBe(false)
+
+    const overridden = await overrideEditEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+      eventId: created.id,
+      published: true,
+      updatedAt: retitled.updatedAt,
+    })
+    expect(overridden.published).toBe(true)
+    const overrideCreated = await overrideCreateEvent({
+      ...eventInput(club.id),
+      actorEmail: member.email,
+      published: false,
+    })
+    expect(overrideCreated.published).toBe(false)
+    const audit = await db
+      .select()
+      .from(auditEntries)
+      .where(eq(auditEntries.actorEmail, member.email))
+    expect(audit.map((entry) => [entry.action, entry.changedValues])).toEqual(
+      expect.arrayContaining([
+        ['event.updated', expect.objectContaining({ published: true })],
+        ['event.created', expect.objectContaining({ published: false })],
+      ]),
+    )
+  })
+
+  it('shows every Event across Clubs without granting any authority', async () => {
+    const { club: owner, member: ownerMember } = await createAuthorizedMember()
+    const { member: otherMember } = await createAuthorizedMember()
+    const db = getDb()
+    const [boardOnlyMember] = await db
+      .insert(members)
+      .values({
+        displayName: 'Board Only Member',
+        email: `board-${crypto.randomUUID()}@example.com`,
+      })
+      .returning()
+    await db
+      .insert(boardMembers)
+      .values({ boardPosition: 'Director', memberId: boardOnlyMember.id })
+    const unpublished = await createEvent({
+      ...eventInput(owner.id),
+      actorEmail: ownerMember.email,
+      published: false,
+    })
+    const published = await createEvent({
+      ...eventInput(owner.id),
+      actorEmail: ownerMember.email,
+    })
+    const list = (actorEmail: string, canManageAll?: boolean) =>
+      listEvents({
+        actorEmail,
+        canManageAll,
+        now,
+        page: 1,
+        search: owner.shortName,
+        view: 'upcoming',
+      })
+
+    for (const viewer of [otherMember, boardOnlyMember]) {
+      const view = await list(viewer.email)
+      expect(view.total).toBe(2)
+      expect(view.entries).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            canManage: false,
+            id: unpublished.id,
+            published: false,
+          }),
+          expect.objectContaining({
+            canManage: false,
+            id: published.id,
+            published: true,
+          }),
+        ]),
+      )
+      await expect(
+        editEvent({
+          ...eventInput(owner.id),
+          actorEmail: viewer.email,
+          eventId: unpublished.id,
+          published: true,
+          updatedAt: unpublished.updatedAt,
+        }),
+      ).rejects.toThrow('Access denied')
+      await expect(
+        deleteEvent({
+          actorEmail: viewer.email,
+          confirmed: true,
+          eventId: unpublished.id,
+        }),
+      ).rejects.toThrow('Access denied')
+      await expect(
+        replaceEventOrganizers({
+          actorEmail: viewer.email,
+          eventId: unpublished.id,
+          organizerClubIds: [],
+        }),
+      ).rejects.toThrow('Access denied')
+    }
+
+    const superuser = await list('superuser@example.com', true)
+    expect(superuser.entries.map((entry) => entry.id).sort()).toEqual(
+      [unpublished.id, published.id].sort(),
     )
   })
 })

@@ -9,13 +9,14 @@ import {
   boardMembers,
   clubAccess,
   clubs,
+  editors,
   members,
 } from '../db/schema.js'
 
 export interface MemberAccount {
   email: string
   displayName: string
-  grants: Array<'Club Access' | 'Board Member' | 'Administrator'>
+  grants: Array<'Club Access' | 'Board Member' | 'Editor' | 'Administrator'>
   clubs: Array<{ id: string; shortName: string; fullName: string }>
   boardPosition: string | null
 }
@@ -25,6 +26,7 @@ interface MemberAccountInput {
   displayName: string
   administrator: boolean
   boardPosition: string | null
+  editor: boolean
   clubs: Array<{ id: string; shortName: string; fullName: string }>
 }
 
@@ -48,6 +50,7 @@ export function projectMemberAccount(input: MemberAccountInput): MemberAccount {
   const grants: MemberAccount['grants'] = []
   if (input.clubs.length > 0) grants.push('Club Access')
   if (input.boardPosition) grants.push('Board Member')
+  if (input.editor) grants.push('Editor')
   if (input.administrator) grants.push('Administrator')
 
   return {
@@ -72,6 +75,7 @@ export const getPortalShell = createServerFn({ method: 'GET' }).handler(() =>
         capabilities: {
           clubAccess: false,
           boardMember: false,
+          editor: false,
           administrator: true,
           superuser: true,
         },
@@ -88,13 +92,16 @@ export const getPortalShell = createServerFn({ method: 'GET' }).handler(() =>
         displayName: members.displayName,
         administratorId: administrators.memberId,
         boardPosition: boardMembers.boardPosition,
+        editorId: editors.memberId,
         clubId: clubs.id,
         clubShortName: clubs.shortName,
         clubFullName: clubs.fullName,
+        clubProtected: clubs.protected,
       })
       .from(members)
       .leftJoin(administrators, eq(administrators.memberId, members.id))
       .leftJoin(boardMembers, eq(boardMembers.memberId, members.id))
+      .leftJoin(editors, eq(editors.memberId, members.id))
       .leftJoin(clubAccess, eq(clubAccess.memberId, members.id))
       .leftJoin(clubs, eq(clubs.id, clubAccess.clubId))
       .where(eq(members.email, identity.email))
@@ -108,6 +115,7 @@ export const getPortalShell = createServerFn({ method: 'GET' }).handler(() =>
       displayName: firstGrant.displayName,
       administrator: firstGrant.administratorId !== null,
       boardPosition: firstGrant.boardPosition,
+      editor: firstGrant.editorId !== null,
       clubs: grants.flatMap((grant) =>
         grant.clubId && grant.clubShortName && grant.clubFullName
           ? [
@@ -127,8 +135,12 @@ export const getPortalShell = createServerFn({ method: 'GET' }).handler(() =>
       capabilities: {
         clubAccess: account.clubs.length > 0,
         boardMember: account.boardPosition !== null,
+        editor: account.grants.includes('Editor'),
         administrator: account.grants.includes('Administrator'),
         superuser: false,
+        clubProfile:
+          firstGrant.administratorId === null &&
+          grants.some((grant) => grant.clubProtected === false),
       },
       account,
     } as const

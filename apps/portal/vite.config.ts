@@ -17,7 +17,7 @@ const config = defineConfig(({ mode }) => {
   return {
     envDir: repoRoot,
     resolve: { tsconfigPaths: true },
-    ssr: { external: ['pg'] },
+    ssr: { external: ['pg', 'sharp', '@aws-sdk/client-s3'] },
     server: {
       proxy: {
         '/auth': {
@@ -58,6 +58,31 @@ const config = defineConfig(({ mode }) => {
             {
               route: '/api/v1/events',
               handler: './server/public-events.ts',
+            },
+            {
+              route: '/api/v1/clubs',
+              handler: './server/public-clubs.ts',
+            },
+            {
+              route: '/api/v1/board',
+              handler: './server/public-board.ts',
+            },
+            {
+              route: '/api/v1/pages',
+              handler: './server/public-pages.ts',
+            },
+            {
+              route: '/api/v1/pages/**',
+              handler: './server/public-pages.ts',
+            },
+            {
+              route: '/api/uploads',
+              handler: './server/uploads.ts',
+            },
+            {
+              route: '/local-files/**',
+              method: 'GET',
+              handler: './server/local-files.ts',
             },
             {
               route: '/auth/logout',

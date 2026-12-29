@@ -1,17 +1,34 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Mail, Shield, Users, Briefcase, LogOut } from 'lucide-react'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
+import {
+  Mail,
+  Shield,
+  Users,
+  Briefcase,
+  Image as ImageIcon,
+  LogOut,
+} from 'lucide-react'
 
 import { portalLogoutAction } from '../auth/logout'
 import { getPortalShell } from '../auth/shell'
 import { AccessDenied, SignIn } from '../components/auth-state'
+import { BoardPhotoField } from '../components/board-photo-field'
+import { getOwnBoardPhotoAction } from '../features/board/board-photo-actions'
 
 export const Route = createFileRoute('/account')({
   component: Account,
-  loader: () => getPortalShell(),
+  loader: async () => {
+    const shell = await getPortalShell()
+    const boardPhoto =
+      shell.kind === 'member' && shell.account.boardPosition
+        ? await getOwnBoardPhotoAction()
+        : null
+    return { shell, boardPhoto }
+  },
 })
 
 function Account() {
-  const shell = Route.useLoaderData()
+  const { shell, boardPhoto } = Route.useLoaderData()
+  const router = useRouter()
   if (shell.kind === 'anonymous') return <SignIn />
   if (shell.kind === 'denied') return <AccessDenied />
 
@@ -180,6 +197,25 @@ function Account() {
                 )}
               </dd>
             </div>
+
+            {boardPhoto && (
+              <div
+                id="website-photo"
+                className="grid sm:grid-cols-3 gap-2 sm:gap-4 items-start pt-6 border-t border-border"
+              >
+                <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2 mt-0.5">
+                  <ImageIcon className="w-4 h-4" />
+                  Website photo
+                </dt>
+                <dd className="sm:col-span-2">
+                  <BoardPhotoField
+                    name={boardPhoto.displayName}
+                    onChanged={() => router.invalidate()}
+                    photoUrl={boardPhoto.photoUrl}
+                  />
+                </dd>
+              </div>
+            )}
 
             {shell.account.boardPosition && (
               <div
