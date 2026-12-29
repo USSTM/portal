@@ -1,0 +1,11 @@
+---
+import PageScreen from '../components/PageScreen.astro'
+import { loadPage } from '../lib/site'
+
+const slug = Astro.params.slug!
+const answer = await loadPage(slug)
+Astro.response.status = answer.status
+if (answer.status === 503) Astro.response.headers.set('Retry-After', '60')
+---
+
+<PageScreen answer={answer} path={`/${slug}`} />

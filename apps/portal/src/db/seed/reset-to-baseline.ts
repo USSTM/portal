@@ -19,11 +19,11 @@ const representativeFixturesPath = fileURLToPath(
   new URL('../../migrations/legacy/fixtures/representative/', import.meta.url),
 )
 
-// The migration is the only definition of the built-in Pages.
-const builtInPagesPath = new URL(
-  '../../../drizzle/0023_add-built-in-pages.sql',
-  import.meta.url,
-)
+// The migrations are the only definition of the built-in Pages.
+const builtInPagesPaths = [
+  '0023_add-built-in-pages.sql',
+  '0024_add-home-page.sql',
+].map((name) => new URL(`../../../drizzle/${name}`, import.meta.url))
 
 const MUTABLE_TABLES = [
   'administrators',
@@ -79,7 +79,8 @@ export async function resetDatabaseToBaseline(): Promise<BaselineReport> {
   )
 
   await ensureUsstmClub()
-  await getDb().execute(sql.raw(await readFile(builtInPagesPath, 'utf8')))
+  for (const path of builtInPagesPaths)
+    await getDb().execute(sql.raw(await readFile(path, 'utf8')))
 
   const legacyExport = await loadLegacyExport(representativeFixturesPath)
   const legacyReport = await importLegacyExport(legacyExport)

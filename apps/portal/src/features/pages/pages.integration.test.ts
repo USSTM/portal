@@ -1,5 +1,5 @@
 import { BUILT_IN_SLUGS } from '@usstm/content'
-import { asc, eq } from 'drizzle-orm'
+import { asc, eq, ne } from 'drizzle-orm'
 import { describe, expect, it, vi } from 'vitest'
 
 import publicPages from '../../../server/public-pages.js'
@@ -220,7 +220,7 @@ describeWithDatabase('Page authority', () => {
     const who = await identity()
     vi.mocked(resolvePortalIdentity).mockResolvedValue(who)
 
-    expect(await actions.getPages()).toHaveLength(10)
+    expect(await actions.getPages()).toHaveLength(11)
     const created = ok(await actions.createPageAction({ data: fields }))
     const found = await actions.getPageForEditing({
       data: { pageId: created.id },
@@ -340,7 +340,7 @@ describeWithDatabase('creating and saving Pages', () => {
         .errors,
     ).toHaveLength(1)
     expect(await revisionsOf(page.id)).toHaveLength(1)
-    expect(await getDb().select().from(pages)).toHaveLength(11)
+    expect(await getDb().select().from(pages)).toHaveLength(12)
   })
 
   it.each([
@@ -453,6 +453,7 @@ describeWithDatabase('built-in Pages', () => {
     const bodies = Object.fromEntries(rows.map((row) => [row.slug, row.body]))
 
     expect(bodies).toEqual({
+      home: expect.stringMatching(/^## What is USSTM\?\n/),
       events: '{% events /%}',
       clubs: '{% clubs /%}',
       team: '{% board /%}',
@@ -471,7 +472,53 @@ describeWithDatabase('built-in Pages', () => {
         .map((row) => row.slug)
         .sort(),
     ).toEqual(['elections', 'governance', 'team'])
-    expect(await getDb().select().from(pageRevisions)).toHaveLength(10)
+    expect(await getDb().select().from(pageRevisions)).toHaveLength(11)
+  })
+
+  it('keep Home out of the navigation', async () => {
+    const home = await builtIn('home')
+    expect(home.navigation).toBe('hidden')
+
+    for (const navigation of ['top_level', 'about'] as const)
+      expect(refused(await save(home, { navigation })).message).toBe(
+        'The home page cannot be in the navigation.',
+      )
+    await expect(
+      getDb()
+        .update(pages)
+        .set({ navigation: 'top_level' })
+        .where(eq(pages.id, home.id)),
+    ).rejects.toMatchObject({ cause: { code: '23514' } })
+    expect(await revisionsOf(home.id)).toHaveLength(1)
+
+    // Its content can still be edited.
+    const saved = ok(await save(home, { body: '## What is USSTM?\n\nNew.' }))
+    expect(saved).toMatchObject({ slug: 'home', navigation: 'hidden' })
+  })
+
+  it('keep Home at its address, published, and in place', async () => {
+    const home = await builtIn('home')
+
+    expect(refused(await save(home, { slug: 'start' })).message).toContain(
+      'cannot change',
+    )
+    expect(refused(await publish(home, false)).message).toContain(
+      'cannot be unpublished',
+    )
+    expect(refused(await deletePage(change(home))).message).toContain(
+      'cannot be deleted',
+    )
+  })
+
+  it('serve Home through the public API, outside the navigation', async () => {
+    const list = await request('/api/v1/pages')
+    expect(
+      list.body.pages.find((page: { slug: string }) => page.slug === 'home'),
+    ).toMatchObject({ title: 'Home', navigation: 'hidden' })
+
+    const { response, body } = await request('/api/v1/pages/home')
+    expect(response.status).toBe(200)
+    expect(body.page.body).toContain('## What is USSTM?')
   })
 
   it('are restored by the reset', async () => {
@@ -481,7 +528,7 @@ describeWithDatabase('built-in Pages', () => {
     await resetDatabaseToBaseline()
 
     expect((await builtIn('events')).title).toBe('Events')
-    expect(await getDb().select().from(pages)).toHaveLength(10)
+    expect(await getDb().select().from(pages)).toHaveLength(11)
   })
 
   it('can be edited but not moved, unpublished, or deleted', async () => {
@@ -610,6 +657,7 @@ describeWithDatabase('public Pages API', () => {
     await getDb()
       .update(pages)
       .set({ navigationOrder: 10, navigation: 'top_level' })
+      .where(ne(pages.slug, 'home'))
     await publish(await create({ slug: 'zed', title: 'Aardvark' }))
     await create({ slug: 'draft' })
 
@@ -621,6 +669,7 @@ describeWithDatabase('public Pages API', () => {
     expect(response.headers.get('content-type')).toContain('application/json')
     // Aardvark is at 5; everything else is at 10, so by title.
     expect(body.pages.map((page: { slug: string }) => page.slug)).toEqual([
+      'home',
       'zed',
       'academics',
       'clubs',
@@ -633,7 +682,7 @@ describeWithDatabase('public Pages API', () => {
       'lounge',
       'team',
     ])
-    expect(body.pages[0]).toEqual({
+    expect(body.pages[1]).toEqual({
       slug: 'zed',
       title: 'Aardvark',
       description: fields.description,

@@ -1,0 +1,111 @@
+---
+// Turns a Page's renderable tree into HTML. Only the elements listed here are
+// ever created, and Astro escapes every string and attribute.
+import type { RenderableTreeNode, Tag } from '@usstm/content'
+
+interface Props {
+  node: RenderableTreeNode
+}
+
+const { node } = Astro.props
+
+const tag =
+  typeof node === 'object' && node !== null && 'name' in node
+    ? (node as Tag)
+    : null
+const text =
+  typeof node === 'string' || typeof node === 'number' ? String(node) : null
+
+const name = tag?.name ?? ''
+const attributes = tag?.attributes ?? {}
+const children = Array.isArray(node) ? node : (tag?.children ?? [])
+
+// Markdown's own elements, with the attributes each may keep.
+const ELEMENTS: Record<string, Array<string>> = {
+  h2: ['id'],
+  h3: ['id'],
+  h4: ['id'],
+  h5: ['id'],
+  h6: ['id'],
+  p: [],
+  ul: [],
+  ol: ['start'],
+  li: [],
+  thead: [],
+  tbody: [],
+  tr: [],
+  th: ['colspan', 'rowspan', 'align'],
+  td: ['colspan', 'rowspan', 'align'],
+  em: [],
+  strong: [],
+  s: [],
+  code: [],
+  pre: [],
+  blockquote: [],
+  hr: [],
+  br: [],
+  a: ['href', 'title'],
+  img: ['src', 'alt', 'title'],
+}
+
+// Tags whose sections are not built yet.
+const COMING_LATER = ['Events', 'Clubs', 'Board', 'ContactForm']
+
+const Element = Object.hasOwn(ELEMENTS, name) ? name : null
+const kept = Object.fromEntries(
+  (Element ? ELEMENTS[name] : []).map((key) => [key, attributes[key]]),
+)
+---
+
+{text !== null ? (
+  text
+) : Element ? (
+  <Element {...kept}>
+    {children.map((child) => (
+      <Astro.self node={child} />
+    ))}
+  </Element>
+) : name === 'table' ? (
+  <div class="table" role="region" aria-label="Table" tabindex="0">
+    <table>
+      {children.map((child) => (
+        <Astro.self node={child} />
+      ))}
+    </table>
+  </div>
+) : name === 'Button' ? (
+  <a class="button" href={attributes.href}>
+    {attributes.label}
+  </a>
+) : name === 'File' ? (
+  <a class="file" href={attributes.href}>
+    {attributes.label}
+  </a>
+) : name === 'Image' ? (
+  <figure>
+    <img src={attributes.src} alt={attributes.alt} loading="lazy" />
+    {attributes.caption && <figcaption>{attributes.caption}</figcaption>}
+  </figure>
+) : name === 'Callout' ? (
+  <div class={`callout ${attributes.kind}`} role="note">
+    {attributes.kind !== 'note' && (
+      <strong class="kind">{attributes.kind}</strong>
+    )}
+    {children.map((child) => (
+      <Astro.self node={child} />
+    ))}
+  </div>
+) : name === 'Embed' ? (
+  <iframe
+    src={attributes.src}
+    title={attributes.title}
+    loading="lazy"
+    sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+    allow="fullscreen"
+  />
+) : COMING_LATER.includes(name) ? (
+  <p class="coming">This section is coming soon.</p>
+) : (
+  // Anything else, including the root, contributes only what is inside it.
+  children.map((child) => <Astro.self node={child} />)
+)}

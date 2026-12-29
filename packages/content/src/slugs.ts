@@ -1,5 +1,14 @@
-/** Pages the website always has. They are seeded by a Portal migration. */
+/** The home Page. The website serves it at `/`, never at `/home`. */
+export const HOME_SLUG = 'home'
+
+/** Where the website serves the Page with this slug. */
+export function pagePath(slug: string) {
+  return slug === HOME_SLUG ? '/' : `/${slug}`
+}
+
+/** Pages the website always has. They are seeded by Portal migrations. */
 export const BUILT_IN_SLUGS = [
+  HOME_SLUG,
   'events',
   'clubs',
   'team',
@@ -18,7 +27,6 @@ export const BUILT_IN_SLUGS = [
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   ...BUILT_IN_SLUGS,
-  'home',
   'index',
   'api',
   'assets',

@@ -455,7 +455,14 @@ export const pages = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => pageContentChecks('pages', table),
+  (table) => [
+    ...pageContentChecks('pages', table),
+    // The website's logo already links to the home page.
+    check(
+      'pages_home_not_in_navigation',
+      sql`${table.slug} <> 'home' OR ${table.navigation} = 'hidden'`,
+    ),
+  ],
 )
 
 /** A Page as it was after each save. This, not audit_entries, is its record. */

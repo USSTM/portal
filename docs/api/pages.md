@@ -13,6 +13,9 @@ GET /api/v1/pages
 There are no query parameters. Results are ordered by `navigationOrder`, then
 `title`, then `slug`. Pages hidden from the navigation are included.
 
+The home Page has the slug `home` and is always `hidden`: it can never be placed
+in the navigation. The website serves it at `/`, not `/home`.
+
 ```json
 {
   "pages": [

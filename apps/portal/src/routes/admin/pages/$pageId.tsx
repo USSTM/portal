@@ -1,3 +1,4 @@
+import { HOME_SLUG, pagePath } from '@usstm/content/slugs'
 import {
   Link,
   createFileRoute,
@@ -184,6 +185,8 @@ function EditPage() {
     })
   }
 
+  const isHome = saved.slug === HOME_SLUG
+
   const revisionTimes = new Map(
     revisions.map((revision) => [revision.id, revision.createdAt]),
   )
@@ -198,7 +201,8 @@ function EditPage() {
           {saved.title}
         </h2>
         <p className="text-base text-muted-foreground mt-1" role="status">
-          /{saved.slug} · {saved.published ? 'Published' : 'Unpublished'}
+          {pagePath(saved.slug)} ·{' '}
+          {saved.published ? 'Published' : 'Unpublished'}
           {dirty ? ' · Unsaved changes' : ''}
         </p>
         {saved.published ? (
@@ -258,7 +262,7 @@ function EditPage() {
             onChange={(event) => set('slug', event.target.value)}
             readOnly={saved.builtIn}
             required
-            value={fields.slug}
+            value={isHome ? '/' : fields.slug}
           />
           <span
             className="text-xs font-normal text-muted-foreground"
@@ -279,12 +283,19 @@ function EditPage() {
             value={fields.description}
           />
         </label>
-        <PagePlacementFields
-          navigation={fields.navigation}
-          navigationOrder={fields.navigationOrder}
-          onNavigation={(value) => set('navigation', value)}
-          onNavigationOrder={(value) => set('navigationOrder', value)}
-        />
+        {isHome ? (
+          <p className="text-sm text-muted-foreground">
+            The home page is not in the navigation. The website’s logo links to
+            it.
+          </p>
+        ) : (
+          <PagePlacementFields
+            navigation={fields.navigation}
+            navigationOrder={fields.navigationOrder}
+            onNavigation={(value) => set('navigation', value)}
+            onNavigationOrder={(value) => set('navigationOrder', value)}
+          />
+        )}
         <label className="flex flex-col gap-1 text-sm font-medium">
           Body
           <textarea
@@ -409,7 +420,7 @@ function EditPage() {
               <dt className="font-medium">Title</dt>
               <dd>{viewing.title}</dd>
               <dt className="font-medium">Address</dt>
-              <dd>/{viewing.slug}</dd>
+              <dd>{pagePath(viewing.slug)}</dd>
               <dt className="font-medium">Description</dt>
               <dd>{viewing.description}</dd>
               <dt className="font-medium">Navigation</dt>

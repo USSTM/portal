@@ -7,6 +7,8 @@ dist
 .env.local
 .env.*.local
 coverage
+.astro
+.test-dist
 playwright-report
 test-results
 apps/portal/routeTree.gen.ts

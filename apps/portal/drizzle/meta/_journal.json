@@ -169,6 +169,20 @@
       "when": 1798490669697,
       "tag": "0023_add-built-in-pages",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798508100558,
+      "tag": "0024_add-home-page",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798508101303,
+      "tag": "0025_keep-home-out-of-navigation",
+      "breakpoints": true
     }
   ]
 }

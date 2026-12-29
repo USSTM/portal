@@ -6,6 +6,7 @@ import {
   BODY_MAX_LENGTH,
   BUILT_IN_SLUGS,
   RESERVED_SLUGS,
+  pagePath,
   renderContent,
   slugError,
   validateContent,
@@ -416,7 +417,6 @@ describe('slugs', () => {
 
   it.each([
     ...BUILT_IN_SLUGS,
-    'home',
     'index',
     'api',
     'assets',
@@ -431,6 +431,12 @@ describe('slugs', () => {
   ])('reserves %s', (slug) => {
     expect(RESERVED_SLUGS.has(slug)).toBe(true)
     expect(slugError(slug)).toContain('used by the website')
+  })
+
+  it('serves Home at the root', () => {
+    expect(BUILT_IN_SLUGS).toContain('home')
+    expect(pagePath('home')).toBe('/')
+    expect(pagePath('events')).toBe('/events')
   })
 
   it('reserves _astro, which is not a valid address anyway', () => {

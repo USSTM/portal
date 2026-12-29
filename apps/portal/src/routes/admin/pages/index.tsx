@@ -1,3 +1,4 @@
+import { pagePath } from '@usstm/content/slugs'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { useState } from 'react'
@@ -153,7 +154,7 @@ function Pages() {
                     {page.title}
                   </Link>
                 </td>
-                <td className="px-6 py-4">/{page.slug}</td>
+                <td className="px-6 py-4">{pagePath(page.slug)}</td>
                 <td className="px-6 py-4">
                   {page.published ? 'Published' : 'Unpublished'}
                 </td>

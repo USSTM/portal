@@ -32,4 +32,5 @@ The text of What is USSTM, the questions, and the land acknowledgement comes fro
 
 - No parallax or carousels. Respect reduced motion.
 - Touch targets are at least 44px high.
+- The header stays exactly in place between pages: always leave room for the scrollbar, preload the main fonts, and open menus over the page instead of pushing it down.
 - The sketch switches views with JavaScript. The website must also work without it, so views, months, and selected days are links with their own addresses.

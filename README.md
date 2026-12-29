@@ -13,6 +13,7 @@ The USSTM Portal gives individuals explicit authority to act for USSTM and its a
 - **Club Profiles & Public Clubs API**: Clubs keep their own description, links, and public email up to date, published through `GET /api/v1/clubs`.
 - **Board Member Profiles & Public Board API**: Photos, groups, and ordering for the website's team page, published through `GET /api/v1/board`.
 - **Website Pages**: Editors write the website's pages in Markdoc, with revision history, published through `GET /api/v1/pages`.
+- **Website**: A server-rendered Astro app that shows those Pages, and keeps serving its last copy if the Portal is unavailable.
 - **Office Hours**: Dedicated shift slot scheduling and shift booking management for USSTM Board Members.
 - **EPH 442B Room Booking**: Signed-in weekday room calendar from 8 AM to 10 PM, with Club and Board Member reservations, shared daily/weekly quotas, and Administrator booking on behalf.
 - **Resource Directory**: Curated operational links, funding forms, reimbursement guides, and room booking resources for active student leaders.
@@ -30,7 +31,8 @@ This repository is organized as a lightweight `pnpm` workspace:
 usstm-portal/
 ├── apps/
 │   ├── portal/            # Main web application (TanStack Start, React 19, Vite, Tailwind CSS v4, Drizzle ORM)
-│   └── auth/              # Dedicated authentication service (Hono, Arctic, Google OAuth)
+│   ├── auth/              # Dedicated authentication service (Hono, Arctic, Google OAuth)
+│   └── website/           # Public website, usstm.ca (Astro, server-rendered)
 ├── packages/
 │   ├── auth-session/      # Shared session token schemas and cryptographic verification routines
 │   └── content/           # Markdoc tags and validation for website Pages
@@ -107,7 +109,7 @@ pnpm db:migrate
 
 ### 4. Start Development Servers
 
-Start both `@usstm/portal` and `@usstm/auth` concurrently in development mode:
+Start `@usstm/portal`, `@usstm/auth`, and `@usstm/website` concurrently in development mode:
 
 ```sh
 pnpm dev
@@ -115,6 +117,16 @@ pnpm dev
 
 - **Portal Web App**: [http://localhost:3000](http://localhost:3000)
 - **Auth Service**: [http://localhost:3001](http://localhost:3001)
+- **Website**: [http://localhost:4321](http://localhost:4321)
+
+The website needs no settings in development. It reads the Portal's public API (`PORTAL_API_URL`) and builds links from its own address (`WEBSITE_ORIGIN`); both are required in production. It keeps responses in memory for about a minute, so a change in the Portal takes that long to appear. To run a production build:
+
+```sh
+pnpm --filter @usstm/website build
+PORTAL_API_URL=http://localhost:3000 WEBSITE_ORIGIN=http://localhost:4321 PORT=4321 pnpm --filter @usstm/website start
+```
+
+`GET /health` reports that the website is running, whether or not the Portal is.
 
 ---
 
@@ -124,7 +136,7 @@ The root `package.json` provides scripts to manage all workspace packages:
 
 | Command                  | Description                                                                                   |
 | :----------------------- | :-------------------------------------------------------------------------------------------- |
-| `pnpm dev`               | Run `@usstm/portal` and `@usstm/auth` in parallel development mode                            |
+| `pnpm dev`               | Run `@usstm/portal`, `@usstm/auth`, and `@usstm/website` in development mode                  |
 | `pnpm build`             | Build all workspace applications for production                                               |
 | `pnpm lint`              | Lint code across all workspaces with ESLint                                                   |
 | `pnpm format`            | Check code formatting with Prettier                                                           |

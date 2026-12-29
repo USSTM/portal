@@ -1,4 +1,4 @@
-import { slugError, validateContent } from '@usstm/content'
+import { HOME_SLUG, slugError, validateContent } from '@usstm/content'
 import type { ContentError } from '@usstm/content'
 import { and, asc, desc, eq } from 'drizzle-orm'
 
@@ -140,6 +140,9 @@ export async function savePage({
       const reserved = slugError(fields.slug)
       if (reserved) throw new PageRefusal(reserved)
     }
+    // The website's logo already links to the home page.
+    if (current.slug === HOME_SLUG && fields.navigation !== 'hidden')
+      throw new PageRefusal('The home page cannot be in the navigation.')
     return update(tx, current, fields, author)
   })
 }

@@ -1,0 +1,42 @@
+---
+// A Page, or the reason there is none. The route sets the response status.
+import Layout from '../layouts/Layout.astro'
+import { FULL_NAME, SITE_NAME, type PageAnswer } from '../lib/site'
+import Content from './Content.astro'
+import Message from './Message.astro'
+
+interface Props {
+  answer: PageAnswer
+  path: string
+}
+
+const { answer, path } = Astro.props
+const isHome = path === '/'
+---
+
+{answer.status === 200 ? (
+  <Layout
+    title={
+      isHome
+        ? `${SITE_NAME} | ${FULL_NAME}`
+        : `${answer.page.title} | ${SITE_NAME}`
+    }
+    description={answer.page.description}
+    path={path}
+  >
+    <div class="heading">
+      <h1>{isHome ? FULL_NAME : answer.page.title}</h1>
+    </div>
+    <div class="body">
+      <Content node={answer.page.content} />
+    </div>
+  </Layout>
+) : answer.status === 404 ? (
+  <Message title="Page not found">
+    There is no page at this address. It may have moved.
+  </Message>
+) : (
+  <Message title="This page is unavailable">
+    We could not load this page. Please try again in a minute.
+  </Message>
+)}

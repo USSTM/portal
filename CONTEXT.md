@@ -55,11 +55,11 @@ _Avoid_: Administrator, root user
 ## Website
 
 **Page**:
-A page of the USSTM website, written and published in the Portal: a title, description, address (slug), Markdoc body, and place in the navigation. An unpublished Page is not on the website. Every save is kept as a revision. The home page and the academic feedback form are not Pages.
+A page of the USSTM website, written and published in the Portal: a title, description, address (slug), Markdoc body, and place in the navigation. An unpublished Page is not on the website. Every save is kept as a revision. The academic feedback form is not a Page.
 _Avoid_: Article, post, document, Resource
 
 **Built-in Page**:
-One of the Pages the website always has, such as Events or Team. It can be edited, but its address cannot change and it cannot be unpublished or deleted.
+One of the Pages the website always has, such as Home, Events, or Team. It can be edited, but its address cannot change and it cannot be unpublished or deleted. Home is the Page at `/`, and is never in the navigation.
 _Avoid_: System page, fixed page
 
 ## Events
