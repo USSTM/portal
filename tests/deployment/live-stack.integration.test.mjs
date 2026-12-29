@@ -633,6 +633,7 @@ test('operator command writes an encrypted PostgreSQL backup to configured stora
       'backup',
       'restic',
       'snapshots',
+      '--no-cache',
       '--json',
     ),
   )
@@ -649,7 +650,7 @@ test('operator command writes an encrypted PostgreSQL backup to configured stora
     'backup',
     'sh',
     '-ec',
-    'export PGPASSWORD="$DATABASE_PASSWORD"; createdb -h postgres -U "$DATABASE_USER" restore_test; restic dump latest "$1" | pg_restore -h postgres -U "$DATABASE_USER" -d restore_test --no-owner --no-acl',
+    'export PGPASSWORD="$DATABASE_PASSWORD"; createdb -h postgres -U "$DATABASE_USER" restore_test; restic dump --no-cache latest "$1" | pg_restore -h postgres -U "$DATABASE_USER" -d restore_test --no-owner --no-acl',
     'restore-test',
     snapshots[0].paths[0],
   )
