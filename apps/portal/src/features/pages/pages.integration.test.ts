@@ -169,6 +169,7 @@ describeWithDatabase('Page authority', () => {
           revisionId: revision.id,
         }),
       () => call(actions.deletePageAction, target),
+      () => call(actions.previewPageAction, fields),
     ]
   }
 

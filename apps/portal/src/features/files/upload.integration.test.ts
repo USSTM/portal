@@ -227,6 +227,20 @@ describeWithDatabase('Editor uploads', () => {
     expect(image.body.key).toMatch(/^pages\/[0-9a-f-]{36}\.webp$/)
   })
 
+  it('refuses Page files from a Member who is not an Editor', async () => {
+    await emptyStorage()
+    const member = await createMember(USSTM_CLUB_ID)
+
+    const { status, body } = await upload({
+      as: member.email,
+      purpose: 'page-file',
+    })
+
+    expect(status).toBe(403)
+    expect(body.error).toBe('You cannot upload files for Pages.')
+    expect(await storedFiles()).toEqual([])
+  })
+
   it('allows an Editor a PDF larger than the image limit', async () => {
     const member = await createEditor()
     const file = Buffer.alloc(IMAGE_MAX_BYTES + 512 * 1024)

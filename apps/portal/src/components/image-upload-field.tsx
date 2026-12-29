@@ -1,10 +1,7 @@
 import { useState } from 'react'
 
-import {
-  IMAGE_ACCEPT,
-  IMAGE_MAX_BYTES,
-  UPLOAD_PATH,
-} from '../features/files/limits'
+import { IMAGE_ACCEPT, IMAGE_MAX_BYTES } from '../features/files/limits'
+import { UploadFailed, uploadFile } from '../features/files/upload-request'
 
 import { Button } from './ui/button'
 
@@ -57,17 +54,7 @@ export function ImageUploadField({
       return
     }
     void change(`Uploading ${noun}…`, async () => {
-      const form = new FormData()
-      for (const [name, value] of Object.entries(uploadFields))
-        form.set(name, value)
-      form.set('file', file)
-      const response = await fetch(UPLOAD_PATH, { method: 'POST', body: form })
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string
-        } | null
-        throw new UploadFailed(body?.error ?? `Unable to upload the ${noun}.`)
-      }
+      await uploadFile(uploadFields, file, `Unable to upload the ${noun}.`)
     })
   }
 
@@ -118,5 +105,3 @@ export function ImageUploadField({
     </div>
   )
 }
-
-class UploadFailed extends Error {}

@@ -53,6 +53,8 @@ services:
       # Optional: uploads answer 503 until both are set.
       FILES_S3_BUCKET: ${FILES_S3_BUCKET:-}
       FILES_S3_REGION: ${FILES_S3_REGION:-}
+      # Optional: Page previews say they are not set up until this is.
+      WEBSITE_PREVIEW_URL: ${WEBSITE_PREVIEW_URL:-}
       PORTAL_TRUST_PROXY: 'true'
     networks:
       - application

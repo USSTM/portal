@@ -1,4 +1,4 @@
-import { HOME_SLUG, slugError, validateContent } from '@usstm/content'
+import { HOME_SLUG, isSlug, slugError, validateContent } from '@usstm/content'
 import type { ContentError } from '@usstm/content'
 import { and, asc, desc, eq } from 'drizzle-orm'
 
@@ -285,14 +285,54 @@ async function writeRevision(
   })
 }
 
-/** The fields as they will be stored. Lists only what a save may change. */
-function checkFields(input: PageFields): PageFields {
+export type PreviewFields = Pick<
+  PageFields,
+  'slug' | 'title' | 'description' | 'body'
+>
+
+/**
+ * What a preview shows, checked as a save checks it. Nothing is read or
+ * written.
+ */
+export function checkPreview(
+  input: PreviewFields,
+): { ok: true; fields: PreviewFields } | PageFailure {
+  try {
+    // An address still being typed: it must have the shape of one.
+    if (!isSlug(input.slug)) throw new PageRefusal(slugError(input.slug)!)
+    const { title, description, body } = checkWords(
+      input,
+      'The body has problems, so there is no preview.',
+    )
+    return {
+      ok: true,
+      fields: { slug: input.slug, title, description, body },
+    }
+  } catch (error) {
+    if (error instanceof PageRefusal)
+      return { ok: false, message: error.message, errors: error.errors }
+    throw error
+  }
+}
+
+/** The title, description, and body as they would be stored. */
+function checkWords(
+  input: Pick<PageFields, 'title' | 'description' | 'body'>,
+  bodyProblem?: string,
+) {
   const title = input.title.trim()
   const description = input.description.trim()
   const body = input.body.replace(/\r\n?/g, '\n')
   checkText('title', title, TITLE_MAX_LENGTH)
   checkText('description', description, DESCRIPTION_MAX_LENGTH)
+  checkBody(body, bodyProblem)
+  return { title, description, body }
+}
+
+/** The fields as they will be stored. Lists only what a save may change. */
+function checkFields(input: PageFields): PageFields {
   const { navigationOrder } = input
+  const { title, description, body } = checkWords(input)
   if (
     !Number.isInteger(navigationOrder) ||
     navigationOrder < 0 ||
@@ -301,7 +341,6 @@ function checkFields(input: PageFields): PageFields {
     throw new PageRefusal(
       `The order must be a whole number from 0 to ${NAVIGATION_ORDER_MAX}.`,
     )
-  checkBody(body)
   return {
     slug: input.slug,
     title,
@@ -319,10 +358,12 @@ function checkText(name: string, value: string, max: number) {
     throw new PageRefusal(`The ${name} can be at most ${max} characters.`)
 }
 
-function checkBody(body: string) {
+function checkBody(
+  body: string,
+  problem = 'The body has problems. Nothing was saved.',
+) {
   const errors = validateContent(body)
-  if (errors.length)
-    throw new PageRefusal('The body has problems. Nothing was saved.', errors)
+  if (errors.length) throw new PageRefusal(problem, errors)
 }
 
 function editable(page: PageRow): EditablePage {

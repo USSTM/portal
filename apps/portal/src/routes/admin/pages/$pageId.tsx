@@ -11,27 +11,33 @@ import { useServerFn } from '@tanstack/react-start'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { PageFiles } from '../../../components/page-files'
 import {
   PagePlacementFields,
   fieldClass,
   navigationLabels,
 } from '../../../components/page-placement'
+import { PreviewFrame } from '../../../components/page-preview'
 import { Button } from '../../../components/ui/button'
 import { formattingExamples } from '../../../features/pages/formatting-help'
 import {
   deletePageAction,
   getPageForEditing,
   getPageRevisionAction,
+  previewPageAction,
   restorePageRevisionAction,
   savePageAction,
   setPagePublishedAction,
 } from '../../../features/pages/page-actions'
+import { insertTag } from '../../../features/pages/insert'
 import type {
   EditablePage,
   PageFailure,
   PageFields,
   PageResult,
+  PreviewFields,
 } from '../../../features/pages/pages'
+import type { PreviewResult } from '../../../features/pages/preview'
 
 export const Route = createFileRoute('/admin/pages/$pageId')({
   component: EditPageRoute,
@@ -71,6 +77,7 @@ function EditPage() {
   const restoreRevision = useServerFn(restorePageRevisionAction)
   const deletePage = useServerFn(deletePageAction)
   const getRevision = useServerFn(getPageRevisionAction)
+  const previewPage = useServerFn(previewPageAction)
 
   // Kept apart from the loader, which may run again while there are unsaved
   // changes. `saved.updatedAt` is what every change is checked against.
@@ -79,6 +86,15 @@ function EditPage() {
   const [failure, setFailure] = useState<PageFailure>()
   const [viewing, setViewing] = useState<Revision>()
   const [busy, setBusy] = useState(false)
+  // Kept apart from saving, which must work whatever these are doing.
+  const [preview, setPreview] = useState<{
+    of: PreviewFields
+    result?: PreviewResult
+  }>()
+  const [uploading, setUploading] = useState(false)
+  const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const bodyUsed = useRef(false)
+  const previewRef = useRef<HTMLElement>(null)
   const failureRef = useRef<HTMLDivElement>(null)
   const deleted = useRef(false)
 
@@ -100,6 +116,46 @@ function EditPage() {
   ) {
     setFields((current) => ({ ...current, [name]: value }))
   }
+
+  // At the cursor, or at the end if the body has not been clicked into.
+  function insert(tag: string, ownLine: boolean) {
+    const textarea = bodyRef.current!
+    const at = bodyUsed.current
+      ? textarea.selectionStart
+      : textarea.value.length
+    const next = insertTag(textarea.value, at, tag, ownLine)
+    set('body', next.body)
+    bodyUsed.current = true
+    requestAnimationFrame(() => {
+      textarea.focus()
+      textarea.setSelectionRange(next.cursor, next.cursor)
+    })
+  }
+
+  async function showPreview() {
+    const { slug, title, description, body } = fields
+    const of = { slug, title, description, body }
+    setPreview({ of })
+    requestAnimationFrame(() => previewRef.current?.focus())
+    let result: PreviewResult
+    try {
+      result = await previewPage({ data: of })
+    } catch {
+      result = {
+        ok: false,
+        message: 'Unable to preview the page. You can still save.',
+      }
+    }
+    // Not if it was closed while loading.
+    setPreview((current) => current && { of, result })
+  }
+
+  const loadingPreview = preview !== undefined && !preview.result
+  const stale =
+    preview?.result &&
+    Object.entries(preview.of).some(
+      ([name, value]) => fields[name as keyof PreviewFields] !== value,
+    )
 
   async function run(operation: () => Promise<void>) {
     setBusy(true)
@@ -220,15 +276,7 @@ function EditPage() {
           tabIndex={-1}
         >
           <p className="font-medium text-destructive">{failure.message}</p>
-          {failure.errors ? (
-            <ul className="mt-2 list-disc pl-5">
-              {failure.errors.map((error) => (
-                <li key={`${error.line}:${error.message}`}>
-                  Line {error.line}: {error.message}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <ContentErrors errors={failure.errors} />
           {failure.message.startsWith('Someone else') ? (
             <Button
               className="mt-3"
@@ -301,13 +349,25 @@ function EditPage() {
           <textarea
             className={`${fieldClass} min-h-96 font-mono font-normal`}
             onChange={(event) => set('body', event.target.value)}
+            onFocus={() => (bodyUsed.current = true)}
+            ref={bodyRef}
             spellCheck
             value={fields.body}
           />
         </label>
+        <PageFiles onBusy={setUploading} onInsert={insert} />
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={busy} type="submit">
+          {/* An upload that finished during a save would be lost. */}
+          <Button disabled={busy || uploading} type="submit">
             {saved.published ? 'Save and update website' : 'Save'}
+          </Button>
+          <Button
+            disabled={loadingPreview || uploading}
+            onClick={() => void showPreview()}
+            type="button"
+            variant="outline"
+          >
+            Preview
           </Button>
           {saved.builtIn ? null : (
             <Button
@@ -338,6 +398,66 @@ function EditPage() {
           ) : null}
         </div>
       </form>
+
+      {preview ? (
+        <section
+          aria-labelledby="preview"
+          className="flex scroll-mt-20 flex-col gap-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ring"
+          ref={previewRef}
+          tabIndex={-1}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xl font-semibold" id="preview">
+              Preview
+            </h3>
+            <span className="flex gap-2">
+              {stale ? (
+                <Button
+                  onClick={() => void showPreview()}
+                  size="sm"
+                  type="button"
+                >
+                  Update preview
+                </Button>
+              ) : null}
+              <Button
+                onClick={() => setPreview(undefined)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Close preview
+              </Button>
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground" role="status">
+            {loadingPreview
+              ? 'Loading preview…'
+              : stale
+                ? 'You have changed the page since this preview.'
+                : preview.result?.ok
+                  ? 'This is your unsaved page on the website. Links and forms do not work here.'
+                  : null}
+          </p>
+          {preview.result?.ok === false ? (
+            <div
+              className="rounded-lg border border-destructive p-4 text-sm"
+              role="alert"
+            >
+              <p className="font-medium text-destructive">
+                {preview.result.message}
+              </p>
+              <ContentErrors errors={preview.result.errors} />
+            </div>
+          ) : null}
+          {preview.result?.ok ? (
+            <PreviewFrame
+              html={preview.result.html}
+              title={`Preview of ${preview.of.title}`}
+            />
+          ) : null}
+        </section>
+      ) : null}
 
       <details className="bg-card border border-border rounded-xl p-4">
         <summary className="cursor-pointer text-sm font-medium">
@@ -446,4 +566,16 @@ function EditPage() {
       </section>
     </>
   )
+}
+
+function ContentErrors({ errors }: { errors: PageFailure['errors'] }) {
+  return errors ? (
+    <ul className="mt-2 list-disc pl-5">
+      {errors.map((error) => (
+        <li key={`${error.line}:${error.message}`}>
+          Line {error.line}: {error.message}
+        </li>
+      ))}
+    </ul>
+  ) : null
 }

@@ -14,6 +14,7 @@ import {
   savePage,
   setPagePublished,
 } from './pages.js'
+import { previewPage } from './preview.js'
 
 // Generous caps against abuse. The real limits, with messages, are in pages.ts.
 const pageFields = z.object({
@@ -47,6 +48,20 @@ export const getPageRevisionAction = createServerFn({ method: 'GET' })
       data.pageId,
       data.revisionId,
     ),
+  )
+
+// A POST, so that the body is not part of an address.
+export const previewPageAction = createServerFn({ method: 'POST' })
+  .inputValidator(
+    pageFields.pick({
+      slug: true,
+      title: true,
+      description: true,
+      body: true,
+    }),
+  )
+  .handler(async ({ data }) =>
+    previewPage({ ...data, actor: await resolvePortalIdentity() }),
   )
 
 export const createPageAction = createServerFn({ method: 'POST' })
