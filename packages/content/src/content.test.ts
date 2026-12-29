@@ -38,6 +38,7 @@ describe('tags', () => {
       '{% image src="https://example.com/a.webp" alt="A lab" caption="Lab" /%}',
       'Image',
     ],
+    ['{% image src="/a.webp" decorative=true /%}', 'Image'],
     ['{% file href="/assets/a.pdf" label="Booklet" /%}', 'File'],
     ['{% callout %}\nRead this.\n{% /callout %}', 'Callout'],
     ['{% callout kind="warning" %}\nRead this.\n{% /callout %}', 'Callout'],
@@ -45,6 +46,7 @@ describe('tags', () => {
       '{% embed src="https://docs.google.com/forms/d/1" title="Form" /%}',
       'Embed',
     ],
+    ['{% question title="Why?" %}\nBecause.\n{% /question %}', 'Question'],
     ['{% events /%}', 'Events'],
     ['{% clubs /%}', 'Clubs'],
     ['{% board /%}', 'Board'],
@@ -52,6 +54,16 @@ describe('tags', () => {
   ])('accepts %s', (source, name) => {
     expect(validateContent(source)).toEqual([])
     expect(elements(source).map((element) => element.name)).toContain(name)
+  })
+
+  it('keeps a question title and its Markdown answer', () => {
+    const [, question, ...answer] = elements(
+      '{% question title="How?" %}\nSee [events](/events).\n\n- one\n{% /question %}',
+    )
+    expect(question.attributes).toEqual({ title: 'How?' })
+    expect(answer.map((element) => element.name)).toEqual(
+      expect.arrayContaining(['p', 'a', 'ul', 'li']),
+    )
   })
 
   it('defaults a callout to a note and keeps its content', () => {
@@ -66,7 +78,10 @@ describe('tags', () => {
     ['{% button href="/a" /%}', "Missing required attribute: 'label'"],
     ['{% button label="Go" /%}', "Missing required attribute: 'href'"],
     ['{% button label="  " href="/a" /%}', "'label' cannot be empty."],
-    ['{% image src="/a.png" /%}', "Missing required attribute: 'alt'"],
+    ['{% image src="/a.png" /%}', "Describe it with 'alt'"],
+    ['{% image src="/a.png" decorative=false /%}', "Describe it with 'alt'"],
+    ['{% image src="/a.png" alt="A" decorative=true /%}', 'has no alt text'],
+    ['{% image src="/a.png" decorative="yes" /%}', 'must be type of'],
     ['{% image src="/a.png" alt="" /%}', "'alt' cannot be empty."],
     ['{% image alt="A" /%}', "Missing required attribute: 'src'"],
     ['{% file href="/a.pdf" /%}', "Missing required attribute: 'label'"],
@@ -76,6 +91,16 @@ describe('tags', () => {
     ['{% button label=1 href="/a" /%}', 'must be type of'],
     ['{% button label="a" href="/a" target="_blank" /%}', "'target'"],
     ['{% button "Join" href="/a" label="a" /%}', "'primary'"],
+    [
+      '{% question %}\nx\n{% /question %}',
+      "Missing required attribute: 'title'",
+    ],
+    [
+      '{% question title=" " %}\nx\n{% /question %}',
+      "'title' cannot be empty.",
+    ],
+    ['{% question title="Why?" %}\n{% /question %}', 'Write the answer'],
+    ['{% question title="Why?" /%}', 'Write the answer'],
     ['{% events limit=3 /%}', "Invalid attribute: 'limit'"],
     ['{% events %}\nHello\n{% /events %}', 'should be self-closing'],
     ['See {% events /%} here.', 'Put {% events %} on its own line.'],

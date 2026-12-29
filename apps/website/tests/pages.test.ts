@@ -106,13 +106,6 @@ describe('rendering', () => {
       expect(text).toContain(html)
   })
 
-  it('shows a placeholder for sections not built yet', async () => {
-    const { status, text } = await website.get('/team')
-
-    expect(status).toBe(200)
-    expect(count(text, 'This section is coming soon.')).toBe(3)
-  })
-
   it('works without JavaScript', async () => {
     for (const path of ['/', '/funding', '/events', '/nothing'])
       expect((await website.get(path)).text).not.toContain('<script')
@@ -125,6 +118,8 @@ describe('layout', () => {
     const nav = text.slice(text.indexOf('<nav'), text.indexOf('</nav>'))
 
     expect(nav).toContain('<a href="/events">Events</a>')
+    // The one button that holds the links on a phone.
+    expect(nav).toContain('popovertarget="main-menu"')
     expect(nav).toContain('<a href="/funding" aria-current="page">Funding</a>')
     expect(nav).toMatch(
       /popovertarget="about-menu"[^>]*>\s*About\s*<\/button>.*id="about-menu" popover.*<a href="\/team">Team<\/a>/s,
@@ -134,6 +129,26 @@ describe('layout', () => {
     expect(nav).not.toContain('Home')
     expect(text).toContain('<a class="skip" href="#content">')
     expect(text).toContain('<main id="content"')
+  })
+
+  it('lists a long Page by its headings, and rules its documents', async () => {
+    portal.pages.set('long', {
+      title: 'Long',
+      body: [
+        '## Documents',
+        '- {% file href="/a.pdf" label="Constitution" /%} PDF\n- [By-laws](/b.pdf)',
+        '## Meetings',
+        '## Your voice',
+      ].join('\n\n'),
+    })
+
+    const { text } = await website.get('/long')
+
+    expect(text).toContain('<a href="#your-voice">Your voice</a>')
+    expect(text).toContain(
+      '<ul class="docs"><li><a class="file" href="/a.pdf">',
+    )
+    expect((await website.get('/funding')).text).not.toContain('On this page')
   })
 
   it('describes each Page for search and social', async () => {
@@ -217,9 +232,14 @@ describe('addresses', () => {
     expect(status).toBe(200)
     expect(headers.get('content-type')).toContain('application/xml')
     expect([...text.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])).toEqual(
-      ['/', '/events', '/funding', '/orientation', '/team'].map(
-        (path) => `${ORIGIN}${path}`,
-      ),
+      [
+        '/',
+        '/academics/feedback-form',
+        '/events',
+        '/funding',
+        '/orientation',
+        '/team',
+      ].map((path) => `${ORIGIN}${path}`),
     )
   })
 

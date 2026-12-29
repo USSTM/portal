@@ -1,0 +1,745 @@
+{
+  "title": "Academic Feedback Form",
+  "action": "https://script.google.com/macros/s/AKfycbzW5VEPq6ZtTdjLT_-l4dIrHblh5mjrY2-SG4shyiBO5NtLlGBgbC1tQ7DifjryxdWyxA/exec",
+  "intro": [
+    "This form is for the USSTM to gather information and experiences from students who believe their course or professor was unfair, unhelpful or if someone was mistreated by an instructor in a course.",
+    "Please let us keep this professional and constructive, the purpose is to give ANONYMOUS feedback to the professor and the faculty so we can work together to improve our learning environment!",
+    "Filling out this form does not mean that any issues will be solved, however we promise that we will do our best to address them.",
+    "If you have any questions or concerns, please reach out to our VP Academic at vp.academic@usstm.ca."
+  ],
+  "text": [
+    "Feedback Form - * indicates required question",
+    "General Information",
+    "Full Name *",
+    "Email *",
+    "TMU Email *",
+    "Date of Submission *",
+    "Program *",
+    "Biology",
+    "Biomedical Sciences",
+    "Chemistry",
+    "Computer Science",
+    "Financial Mathematics",
+    "Mathematics and Its Applications",
+    "Medical Physics",
+    "Undeclared Science",
+    "Do you acknowledge that this form is not to complain about a bad mark, or that a course was hard. This is to address issues with unfair teaching, evaluation or treatment of students. *",
+    "Yes",
+    "No",
+    "Course Information",
+    "Course Code and Name *",
+    "Instructor Name *",
+    "How is the course delivered? *",
+    "In-person",
+    "Hybrid (in-person AND online)",
+    "Online",
+    "Does your feedback reflect the experiences of your peers? *",
+    "Please keep in mind that we recommend individual student feedback or feedback unique to one student be brought up by the student with the professor.",
+    "Yes, my peers have the same feedback",
+    "No, this feedback is only about myself",
+    "What part of the course are you giving feedback on? *",
+    "Assessments and grading",
+    "Course content and delivery",
+    "Assessments and Grading",
+    "Please fill out the following. *",
+    "Strongly Agree",
+    "Agree",
+    "Neutral",
+    "Disagree",
+    "Strongly Disagree",
+    "N/A",
+    "Grades were provided with useful feedback",
+    "Assessments reflected course content",
+    "Grades were uploaded at appropriate times",
+    "Grading of the assessments were fair",
+    "Appropriate amount of time was given for examinations",
+    "Instructions regarding assignments were clearly communicated",
+    "Describe your feedback regarding course content (feel free to elaborate on the choices above). *",
+    "Please be as specific as possible as this will help USSTM and the relevant course union address your feedback effectively.",
+    "What is one positive aspect of the course/instructor that they should continue?",
+    "The objective of the feedback form is to deliver both positive and constructive feedback to the professor.",
+    "Do you have additional feedback concerning course content and delivery?",
+    "Yes",
+    "No",
+    "Course Content and Delivery",
+    "Please fill out the following. *",
+    "Strongly Agree",
+    "Agree",
+    "Neutral",
+    "Disagree",
+    "Strongly Disagree",
+    "N/A",
+    "Instructor was available for communication (office hours)",
+    "Instructor was responsive to emails",
+    "Instructor was responsive in live lectures",
+    "Visible effort was put into planning and delivering the course",
+    "Lectures content was delivered at appropriate times",
+    "Lecture content was clear and organized",
+    "Lecture content fit into the allotted time",
+    "Describe your feedback regarding course content (feel free to elaborate on the choices above). *",
+    "Please be as specific as possible as this will help USSTM and the relevant course union address your feedback effectively.",
+    "What is one positive aspect of the course/instructor that they should continue?",
+    "The objective of the feedback form is to deliver both positive and constructive feedback to the professor.",
+    "In what manner can USSTM best support you?",
+    "Is there anything else you would like to mention?",
+    "Submit Feedback"
+  ],
+  "controls": [
+    {
+      "name": "Name",
+      "type": "text",
+      "required": true,
+      "maxlength": "50",
+      "pattern": "[A-Za-z ]+"
+    },
+    {
+      "name": "Email Address",
+      "type": "email",
+      "required": true
+    },
+    {
+      "name": "TMU Email",
+      "type": "email",
+      "required": true,
+      "pattern": ".+@torontomu\\.ca"
+    },
+    {
+      "name": "Date of Submission",
+      "type": "date",
+      "required": true,
+      "pattern": "\\d{4}-\\d{2}-\\d{2}"
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Biology",
+      "required": true
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Biomedical Sciences",
+      "required": true
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Chemistry",
+      "required": true
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Computer Science",
+      "required": true
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Financial Mathematics",
+      "required": true
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Mathematics and Its Applications",
+      "required": true
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Medical Physics",
+      "required": true
+    },
+    {
+      "name": "Program",
+      "type": "radio",
+      "value": "Undeclared Science",
+      "required": true
+    },
+    {
+      "name": "Do you acknowledge that this form is not to complain about a bad mark, or that a course was hard. This is to address issues with unfair teaching, evaluation or treatment of students.",
+      "type": "radio",
+      "value": "Yes",
+      "required": true
+    },
+    {
+      "name": "Do you acknowledge that this form is not to complain about a bad mark, or that a course was hard. This is to address issues with unfair teaching, evaluation or treatment of students.",
+      "type": "radio",
+      "value": "No",
+      "required": true
+    },
+    {
+      "name": "Course Code and Name",
+      "type": "text",
+      "required": true,
+      "maxlength": "50",
+      "pattern": "[A-Za-z0-9 ]+"
+    },
+    {
+      "name": "Instructor Name",
+      "type": "text",
+      "required": true,
+      "maxlength": "50",
+      "pattern": "[A-Za-z ]+"
+    },
+    {
+      "name": "How is the course delivered?",
+      "type": "radio",
+      "value": "In-person",
+      "required": true
+    },
+    {
+      "name": "How is the course delivered?",
+      "type": "radio",
+      "value": "Hybrid (in-person AND online)",
+      "required": true
+    },
+    {
+      "name": "How is the course delivered?",
+      "type": "radio",
+      "value": "Online",
+      "required": true
+    },
+    {
+      "name": "Does your feedback reflect the experiences of your peers?",
+      "type": "radio",
+      "value": "Yes, my peers have the same feedback",
+      "required": true
+    },
+    {
+      "name": "Does your feedback reflect the experiences of your peers?",
+      "type": "radio",
+      "value": "No, this feedback is only about myself",
+      "required": true
+    },
+    {
+      "name": "What part of the course are you giving feedback on?",
+      "type": "radio",
+      "value": "Assessments and grading",
+      "required": true
+    },
+    {
+      "name": "What part of the course are you giving feedback on?",
+      "type": "radio",
+      "value": "Course content and delivery",
+      "required": true
+    },
+    {
+      "name": " [Grades were provided with useful feedback]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": " [Grades were provided with useful feedback]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": " [Grades were provided with useful feedback]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": " [Grades were provided with useful feedback]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": " [Grades were provided with useful feedback]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": " [Grades were provided with useful feedback]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": " [Assessments reflected course content]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": " [Assessments reflected course content]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": " [Assessments reflected course content]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": " [Assessments reflected course content]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": " [Assessments reflected course content]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": " [Assessments reflected course content]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": " [Grades were uploaded at appropriate times]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": " [Grades were uploaded at appropriate times]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": " [Grades were uploaded at appropriate times]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": " [Grades were uploaded at appropriate times]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": " [Grades were uploaded at appropriate times]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": " [Grades were uploaded at appropriate times]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": " [Grading of the assessments were fair]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": " [Grading of the assessments were fair]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": " [Grading of the assessments were fair]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": " [Grading of the assessments were fair]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": " [Grading of the assessments were fair]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": " [Grading of the assessments were fair]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": " [Appropriate amount of time was given for examinations]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": " [Appropriate amount of time was given for examinations]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": " [Appropriate amount of time was given for examinations]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": " [Appropriate amount of time was given for examinations]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": " [Appropriate amount of time was given for examinations]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": " [Appropriate amount of time was given for examinations]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": " [Instructions regarding assignments were clearly communicated]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": " [Instructions regarding assignments were clearly communicated]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": " [Instructions regarding assignments were clearly communicated]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": " [Instructions regarding assignments were clearly communicated]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": " [Instructions regarding assignments were clearly communicated]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": " [Instructions regarding assignments were clearly communicated]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Describe your feedback regarding course content (feel free to elaborate on the choices above).",
+      "type": "textarea",
+      "required": true,
+      "maxlength": "500"
+    },
+    {
+      "name": "What is one positive aspect of the course/instructor that they should continue?",
+      "type": "textarea",
+      "required": false,
+      "maxlength": "500"
+    },
+    {
+      "name": "Do you have additional feedback concerning course content and delivery?",
+      "type": "radio",
+      "value": "Yes",
+      "required": false
+    },
+    {
+      "name": "Do you have additional feedback concerning course content and delivery?",
+      "type": "radio",
+      "value": "No",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was available for communication (office hours)]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was available for communication (office hours)]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was available for communication (office hours)]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was available for communication (office hours)]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was available for communication (office hours)]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was available for communication (office hours)]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive to emails]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive to emails]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive to emails]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive to emails]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive to emails]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive to emails]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive in live lectures]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive in live lectures]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive in live lectures]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive in live lectures]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive in live lectures]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Instructor was responsive in live lectures]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Visible effort was put into planning and delivering the course]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Visible effort was put into planning and delivering the course]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Visible effort was put into planning and delivering the course]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Visible effort was put into planning and delivering the course]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Visible effort was put into planning and delivering the course]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Visible effort was put into planning and delivering the course]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lectures content was delivered at appropriate times]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lectures content was delivered at appropriate times]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lectures content was delivered at appropriate times]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lectures content was delivered at appropriate times]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lectures content was delivered at appropriate times]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lectures content was delivered at appropriate times]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content was clear and organized]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content was clear and organized]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content was clear and organized]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content was clear and organized]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content was clear and organized]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content was clear and organized]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content fit into the allotted time]",
+      "type": "radio",
+      "value": "Strongly Agree",
+      "required": true
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content fit into the allotted time]",
+      "type": "radio",
+      "value": "Agree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content fit into the allotted time]",
+      "type": "radio",
+      "value": "Neutral",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content fit into the allotted time]",
+      "type": "radio",
+      "value": "Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content fit into the allotted time]",
+      "type": "radio",
+      "value": "Strongly Disagree",
+      "required": false
+    },
+    {
+      "name": "Instructor was available for communication (office hours) [Lecture content fit into the allotted time]",
+      "type": "radio",
+      "value": "N/A",
+      "required": false
+    },
+    {
+      "name": "Describe your feedback regarding course content (feel free to elaborate on the choices above).",
+      "type": "textarea",
+      "required": true,
+      "maxlength": "500"
+    },
+    {
+      "name": "What is one positive aspect of the course/instructor that they should continue?",
+      "type": "textarea",
+      "required": false,
+      "maxlength": "500"
+    },
+    {
+      "name": "In what manner can USSTM best support you?",
+      "type": "textarea",
+      "required": false,
+      "maxlength": "500"
+    },
+    {
+      "name": "Is there anything else you would like to mention",
+      "type": "textarea",
+      "required": false,
+      "maxlength": "500"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ export const formattingExamples = [
   },
   {
     name: 'Image',
-    note: 'The alt text describes the image. The caption is optional.',
+    note: 'The alt text describes the image. For one that is only decoration, write decorative=true instead. The caption is optional.',
     example:
       '{% image src="/images/lounge.webp" alt="Students in the science lounge" caption="The lounge" /%}',
   },
@@ -28,6 +28,12 @@ export const formattingExamples = [
     note: 'The kind is note, warning, or important.',
     example:
       '{% callout kind="warning" %}\nThe lounge is closed this week.\n{% /callout %}',
+  },
+  {
+    name: 'Question',
+    note: 'A question that opens to show its answer.',
+    example:
+      '{% question title="Can I apply for funding?" %}\nYes. Read [how funding works](/funding).\n{% /question %}',
   },
   {
     name: 'Embed',

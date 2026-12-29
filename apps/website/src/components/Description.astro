@@ -1,0 +1,22 @@
+---
+// Text written by Event organizers: shown as written, never as markup.
+import { splitLinks } from '../lib/links'
+
+interface Props {
+  text: string
+}
+
+const parts = splitLinks(Astro.props.text.replace(/\r\n?/g, '\n').trim())
+---
+
+<p class="text">
+  {parts.map(({ text, href }) =>
+    href ? (
+      <a href={href} rel="nofollow noopener noreferrer">
+        {text}
+      </a>
+    ) : (
+      text
+    ),
+  )}
+</p>

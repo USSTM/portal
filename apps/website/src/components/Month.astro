@@ -1,0 +1,134 @@
+---
+import {
+  byline,
+  dateRange,
+  monthLimits,
+  monthWeeks,
+  onDay,
+  timeRange,
+  type Bar,
+  type SiteEvent,
+} from '../lib/events'
+import { addDays, addMonths, dayOf, format, timeOf } from '../lib/toronto'
+import EventItem from './EventItem.astro'
+
+interface Props {
+  events: Array<SiteEvent>
+  now: Date
+  month: string
+  day: string | null
+}
+
+const { events, now, month, day } = Astro.props
+const today = dayOf(now)
+const { first, last } = monthLimits(events, now)
+const weeks = monthWeeks(events, month)
+const picked = day ? onDay(events, day) : []
+
+const monthLink = (value: string) =>
+  `?view=month&month=${value}#events_calendar`
+const dayLink = (value: string, anchor = 'events_picked') =>
+  `?view=month&month=${month}&day=${value}#${anchor}`
+const label = ({ event, continues }: Bar) =>
+  [
+    event.title,
+    continues ? 'continues' : timeOf(event.start),
+    dateRange(event) ?? format.long(event.firstDay),
+    timeRange(event),
+    byline(event),
+  ].join(', ')
+const arrows = [
+  { name: 'Previous', to: addMonths(month, -1), off: month <= first },
+  { name: 'Next', to: addMonths(month, 1), off: month >= last },
+]
+---
+
+<div class="mh">
+  <h2>{format.month(month)}</h2>
+  {arrows.map(({ name, to, off }) =>
+    off ? (
+      <span class="step off">{name}</span>
+    ) : (
+      <a
+        class="step"
+        href={monthLink(to)}
+        aria-label={`${name} month, ${format.month(to)}`}
+      >
+        {name}
+      </a>
+    ),
+  )}
+</div>
+<div class="wd" aria-hidden="true">
+  {Array.from({ length: 7 }, (_, index) => (
+    // 2026-01-05 was a Monday.
+    <span>{format.weekday(addDays('2026-01-05', index))}</span>
+  ))}
+</div>
+{weeks.map((week) => (
+  <ul class="wk" aria-label={`Week of ${format.monthDay(week.days[0].day)}`}>
+    {week.days.map((cell) => (
+      <li
+        class:list={[
+          'dn',
+          `from-${cell.column}`,
+          cell.day === today && 'now',
+          cell.events.length > 0 && ['has', cell.events[0].colour],
+        ]}
+      >
+        <span class="num">
+          <span>
+            {Number(cell.day.slice(8))}
+            {cell.day === today && <span class="vh"> today</span>}
+          </span>
+        </span>
+        {cell.events.length > 0 && (
+          <a
+            href={dayLink(cell.day)}
+            aria-current={cell.day === day ? 'date' : undefined}
+            aria-label={`${format.long(cell.day)}${cell.day === today ? ', today' : ''}, ${cell.events.length} ${cell.events.length === 1 ? 'event' : 'events'}`}
+          >
+            {Number(cell.day.slice(8))}
+          </a>
+        )}
+      </li>
+    ))}
+    {week.bars.map((bar) => (
+      <li
+        class:list={[
+          'bar',
+          bar.event.colour,
+          `from-${bar.column}`,
+          `span-${bar.span}`,
+          bar.ends && 'end',
+        ]}
+      >
+        <a
+          href={dayLink(bar.day, `event-${bar.event.id}`)}
+          aria-label={label(bar)}
+        >
+          {bar.event.title}
+          <small>{bar.continues ? 'continues' : timeOf(bar.event.start)}</small>
+        </a>
+      </li>
+    ))}
+  </ul>
+))}
+<div id="events_picked" class="pick">
+  {day ? (
+    <>
+      <h3>{format.long(day)}</h3>
+      {picked.length ? (
+        <ul class="evs">
+          {picked.map((event) => (
+            <EventItem event={event} heading="h4" open />
+          ))}
+        </ul>
+      ) : (
+        <p class="none">No events on this day.</p>
+      )}
+    </>
+  ) : (
+    <p class="none">No events in {format.month(month)}.</p>
+  )}
+</div>

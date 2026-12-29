@@ -1,0 +1,74 @@
+---
+// The `board` tag: Board Members as pennants, by group.
+import { isSafeFileUrl } from '@usstm/content'
+
+import { mailLink } from '../lib/links'
+import { initials } from '../lib/names'
+import { loadBoard } from '../lib/site'
+
+const GROUPS = [
+  { group: 'executive', heading: 'Executive' },
+  { group: 'director', heading: 'Directors' },
+  { group: 'staff', heading: 'Staff' },
+  // Board Members that no one has put in a group yet.
+  { group: null, heading: 'Board members' },
+]
+// Colours rotate across the whole board and carry no meaning.
+const COLOURS = ['sky', 'coral', 'mint', 'white']
+
+const board = await loadBoard()
+
+let count = 0
+const groups = GROUPS.map(({ group, heading }) => {
+  const people = (board ?? [])
+    .filter((person) => person.group === group)
+    .map((person) => ({
+      ...person,
+      photo:
+        person.photoUrl && isSafeFileUrl(person.photoUrl)
+          ? person.photoUrl
+          : null,
+      email: person.publicEmail && mailLink(person.publicEmail),
+      colour: COLOURS[count++ % COLOURS.length],
+    }))
+  return { heading, people }
+}).filter((group) => group.people.length)
+---
+
+<section class="band navy team">
+  <div class="w">
+    {groups.map(({ heading, people }) => (
+      <>
+        <h2>{heading}</h2>
+        {/* With any photo, initials take the same space as one. */}
+        <ul class:list={['ppl', people.some((p) => p.photo) && 'photos']}>
+          {people.map((person) => (
+            <li class={`pen m ${person.colour}`}>
+              {person.photo ? (
+                <img src={person.photo} alt="" loading="lazy" />
+              ) : (
+                <span class="face" aria-hidden="true">
+                  {initials(person.name)}
+                </span>
+              )}
+              <b>{person.name}</b>
+              <span>{person.position}</span>
+              {person.email && (
+                <a href={person.email}>
+                  Email<span class="vh"> {person.name}</span>
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </>
+    ))}
+    {!groups.length && (
+      <p>
+        {board
+          ? 'No board members are listed yet.'
+          : 'The board list is unavailable right now. Please try again in a minute.'}
+      </p>
+    )}
+  </div>
+</section>

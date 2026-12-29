@@ -1,0 +1,91 @@
+---
+// A Page's body. Prose reads in a narrow column, with a contents list when it is
+// long. Tags that list things get the full width, and the `##` sections after
+// one get bands of their own.
+import type { RenderableTreeNode, Tag } from '@usstm/content'
+
+import { blocks, isTag, splitSections, textOf } from '../lib/content'
+import Content from './Content.astro'
+import Sections from './Sections.astro'
+
+interface Props {
+  content: RenderableTreeNode
+}
+
+/** How many `##` headings make a contents list worth having. */
+const CONTENTS_FROM = 3
+
+/**
+ * The full-width tags, and how the sections after each look. `wrap` is for a
+ * tag that does not make its own bands.
+ */
+const WIDE: Record<string, { band: string; beside: boolean; wrap?: boolean }> =
+  {
+    Events: { band: 'coral', beside: true, wrap: true },
+    Clubs: { band: 'navy', beside: true },
+    Board: { band: 'white', beside: false },
+  }
+
+// The body as runs of text, each after the tag above it, if there is one.
+const runs: Array<{ tag?: Tag; nodes: Array<RenderableTreeNode> }> = [
+  { nodes: [] },
+]
+for (const node of blocks(Astro.props.content)) {
+  if (isTag(node, ...Object.keys(WIDE))) runs.push({ tag: node, nodes: [] })
+  else runs.at(-1)!.nodes.push(node)
+}
+const [first, ...wide] = runs
+
+const parts = wide.map(({ tag, nodes }) => ({
+  tag: tag!,
+  ...WIDE[tag!.name],
+  ...splitSections(nodes),
+}))
+
+const headings = wide.length
+  ? []
+  : splitSections(first.nodes).sections.map(({ heading }) => heading)
+const contents = headings.length >= CONTENTS_FROM ? headings : []
+---
+
+{/* A Page with no body still ends in white. */}
+{(first.nodes.length > 0 || !wide.length) && (
+  <section class="band white">
+    <div class:list={['w', contents.length > 0 && 'read']}>
+      {contents.length > 0 && (
+        <nav aria-labelledby="on_this_page">
+          <strong id="on_this_page">On this page</strong>
+          {contents.map((heading) => (
+            <a href={`#${heading.attributes.id}`}>{textOf(heading)}</a>
+          ))}
+        </nav>
+      )}
+      <div class="prose article">
+        <Content node={first.nodes} />
+      </div>
+    </div>
+  </section>
+)}
+{parts.map(({ tag, wrap, band, beside, lead, sections }) => (
+  <>
+    {wrap ? (
+      <section class="band white">
+        <div class="w">
+          <Content node={tag} />
+        </div>
+      </section>
+    ) : (
+      <Content node={tag} />
+    )}
+    {lead.length > 0 && (
+      <section class="band white">
+        <div class="w">
+          <div class="prose article">
+            <Content node={lead} />
+          </div>
+        </div>
+      </section>
+    )}
+    <Sections sections={sections} band={band} beside={beside} />
+  </>
+))}

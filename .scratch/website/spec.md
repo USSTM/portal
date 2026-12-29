@@ -115,7 +115,7 @@ Unpublished Pages return `404`. Responses never include private emails, Member I
 
 **Contact.** Handled by the website and sent with Postmark, keeping the current topics and recipients. All visitor input is escaped, and the endpoint has a rate limit and a hidden spam-trap field. The Cloudflare Worker is retired after launch.
 
-**Academic feedback.** Kept as is: same address, questions, wording, required fields, and Google Apps Script destination. The questions move from Supabase into code, and the page picks up the new site's styling.
+**Academic feedback.** Kept as is: same address, questions, wording, required fields, and Google Apps Script destination, except that names and course codes may have accents and punctuation. The questions move from Supabase into code, and the page picks up the new site's styling.
 
 ## Design
 

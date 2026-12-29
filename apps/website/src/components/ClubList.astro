@@ -1,0 +1,58 @@
+---
+// Clubs as ruled rows, each with its logo or a pennant. With `details`, each
+// also shows its description and links.
+import { isSafeFileUrl } from '@usstm/content'
+
+import { isWebAddress, mailLink } from '../lib/links'
+import { pennantText } from '../lib/names'
+import type { PublicClub } from '../lib/portal'
+
+interface Props {
+  clubs: Array<PublicClub>
+  details?: boolean
+}
+
+const { clubs, details = false } = Astro.props
+
+const web = (url: string | null) => (url && isWebAddress(url) ? url : null)
+
+const rows = clubs.map((club) => {
+  const links = [
+    ['Instagram', web(club.instagramUrl)],
+    ['Website', web(club.linkUrl)],
+    ['Email', club.publicEmail && mailLink(club.publicEmail)],
+  ].filter(([, href]) => href)
+  return { club, links, flag: pennantText(club.shortName, club.fullName) }
+})
+---
+
+<ul class="clubs">
+  {rows.map(({ club, links, flag }) => (
+    <li>
+      {club.logoUrl && isSafeFileUrl(club.logoUrl) ? (
+        <img src={club.logoUrl} alt="" width="62" height="62" loading="lazy" />
+      ) : (
+        <span
+          class:list={['flag', flag.length > 5 && 'long']}
+          aria-hidden="true"
+        >
+          {flag}
+        </span>
+      )}
+      <div>
+        {club.fullName}
+        {details && club.description?.trim() && <p>{club.description}</p>}
+        {details && links.length > 0 && (
+          <span class="links">
+            {links.map(([label, href]) => (
+              <a href={href} rel="noopener noreferrer">
+                {label}
+                <span class="vh"> for {club.fullName}</span>
+              </a>
+            ))}
+          </span>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>

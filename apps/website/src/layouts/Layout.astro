@@ -25,8 +25,9 @@ const { title, description, path } = Astro.props
 const canonical = path && `${settings.websiteOrigin}${path}`
 const image = `${settings.websiteOrigin}/logo.png`
 const { top, about } = await loadNavigation()
-const current = (href: string) =>
-  Astro.url.pathname === href ? 'page' : undefined
+const pages = [...top, ...about]
+const here = Astro.locals.preview?.path ?? Astro.url.pathname
+const current = (href: string) => (here === href ? 'page' : undefined)
 ---
 
 <!doctype html>
@@ -69,9 +70,13 @@ const current = (href: string) =>
         <Mark />
         {SITE_NAME}
       </a>
-      {top.length + about.length > 0 && (
+      {pages.length > 0 && (
         <nav aria-label="Main">
-          <ul>
+          {/* On narrow screens the links move into this menu. */}
+          <button type="button" class="menu" popovertarget="main-menu">
+            Menu
+          </button>
+          <ul id="main-menu" popover>
             {top.map((page) => (
               <li>
                 <a
@@ -83,7 +88,7 @@ const current = (href: string) =>
               </li>
             ))}
             {about.length > 0 && (
-              <li>
+              <li class="about">
                 <button type="button" popovertarget="about-menu">
                   About
                 </button>
@@ -109,11 +114,26 @@ const current = (href: string) =>
       <slot />
     </main>
     <footer>
-      <p class="brand">
-        <Mark />
-        {SITE_NAME}
-      </p>
-      <p>{FULL_NAME}</p>
+      <div class="w">
+        <div>
+          <a class="brand" href="/">
+            <Mark />
+            {SITE_NAME}
+          </a>
+          <p>{FULL_NAME}</p>
+        </div>
+        {pages.length > 0 && (
+          <nav aria-label="Footer">
+            <ul>
+              {pages.map((page) => (
+                <li>
+                  <a href={pagePath(page.slug)}>{page.title}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </div>
     </footer>
   </body>
 </html>

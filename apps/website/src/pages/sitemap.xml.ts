@@ -1,6 +1,7 @@
 import { pagePath } from '@usstm/content/slugs'
 import type { APIRoute } from 'astro'
 
+import { PATH as FEEDBACK_PATH } from '../lib/feedback/questions'
 import { loadPageList, settings } from '../lib/site'
 
 // Every published Page, including those hidden from the navigation, as Home is.
@@ -12,11 +13,9 @@ export const GET: APIRoute = async () => {
       headers: { 'Retry-After': '60' },
     })
   // Slugs are letters, digits, and hyphens, so nothing needs escaping.
-  const urls = pages
-    .map(
-      (page) =>
-        `  <url><loc>${settings.websiteOrigin}${pagePath(page.slug)}</loc></url>`,
-    )
+  // The feedback form is a page in code, not one the Portal lists.
+  const urls = [...pages.map((page) => pagePath(page.slug)), FEEDBACK_PATH]
+    .map((path) => `  <url><loc>${settings.websiteOrigin}${path}</loc></url>`)
     .sort()
   return new Response(
     [

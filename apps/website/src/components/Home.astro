@@ -1,0 +1,153 @@
+---
+// The home Page. The hero, numbers, values, Clubs, and funding are here; the
+// rest is the Page's body, one band for each `##` section.
+import type { RenderableTreeNode } from '@usstm/content'
+
+import { blocks, isTag, splitSections } from '../lib/content'
+import { FULL_NAME, loadClubs, loadEvents } from '../lib/site'
+import ClubList from './ClubList.astro'
+import Content from './Content.astro'
+import Mark from './Mark.astro'
+import ThisWeek from './ThisWeek.astro'
+
+interface Props {
+  content: RenderableTreeNode
+}
+
+const CLUBS_SHOWN = 8
+const VALUES = [
+  [
+    'Consistency',
+    'Our actions and decisions stay in line with our standards and values.',
+    'sky',
+  ],
+  [
+    'Transparency',
+    'We communicate openly and make information easy to get.',
+    'coral',
+  ],
+  [
+    'Support',
+    'We offer help, encouragement, and resources, so every member feels valued.',
+    'mint r',
+  ],
+  [
+    'Unity',
+    'We work together and celebrate our diversity as one community.',
+    'navy r',
+  ],
+]
+
+const { lead, sections } = splitSections(blocks(Astro.props.content))
+const about = sections[0]
+const aboutBody = [...lead, ...(about?.body ?? [])]
+const rest = sections.slice(1).map(({ heading, body }) => {
+  // With questions, what comes before the first one sits under the heading.
+  const first = Math.max(
+    body.findIndex((node) => isTag(node, 'Question')),
+    0,
+  )
+  return { heading, intro: body.slice(0, first), body: body.slice(first) }
+})
+
+const [events, clubs] = await Promise.all([loadEvents(), loadClubs()])
+// Clubs with a logo first; the Portal's order is by name.
+const shown = [...(clubs ?? [])]
+  .sort((a, b) => Number(!a.logoUrl) - Number(!b.logoUrl))
+  .slice(0, CLUBS_SHOWN)
+---
+
+<section class="hero">
+  <div class="w">
+    <div>
+      <h1>{FULL_NAME}</h1>
+      <p>
+        <strong>Our motto:</strong> <i lang="la">Quaerere Miror</i>, seek to
+        wonder
+      </p>
+      <div class="go">
+        <a class="button" href="#home_week">
+          See what's on
+        </a>
+        <a class="button outline" href="#home_about">
+          What is USSTM?
+        </a>
+      </div>
+    </div>
+    <Mark />
+  </div>
+</section>
+<ThisWeek events={events} />
+<section class="band white" id="home_about">
+  <div class="w">
+    <div class="two">
+      <div>
+        {about && <Content node={about.heading} />}
+        <p class="nums">
+          <span>
+            <b>4,000+</b> students
+          </span>
+          <span>
+            <b>25+</b> student groups
+          </span>
+          <span>
+            <b>25+</b> board members
+          </span>
+        </p>
+      </div>
+      <div class="prose">
+        <Content node={aboutBody} />
+      </div>
+    </div>
+    <ul class="four">
+      {VALUES.map(([name, text, look]) => (
+        <li class={`pen ${look}`}>
+          <b>{name}</b>
+          {text}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+<section class="band sky">
+  <div class="w">
+    <h2>Find your people</h2>
+    {shown.length > 0 && <ClubList clubs={shown} />}
+    <p class="more">
+      <a class="button" href="/clubs">
+        See all clubs
+      </a>
+    </p>
+  </div>
+</section>
+<section class="band coral">
+  <div class="w two">
+    <h2>Going to a conference or competition?</h2>
+    <div class="prose">
+      <p>
+        USSTM funds students to go. See what's covered, the policies, and how to
+        apply.
+      </p>
+      <p>
+        <a class="button" href="/funding">
+          See funding
+        </a>
+      </p>
+    </div>
+  </div>
+</section>
+{rest.map(({ heading, intro, body }, index) => (
+  <section class={`band ${index % 2 ? 'navy' : 'white'}`}>
+    <div
+      class={`w ${body.some((node) => isTag(node, 'Question')) ? 'split' : 'two'}`}
+    >
+      <div class="prose">
+        <Content node={heading} />
+        <Content node={intro} />
+      </div>
+      <div class="prose">
+        <Content node={body} />
+      </div>
+    </div>
+  </section>
+))}

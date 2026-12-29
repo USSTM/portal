@@ -2,11 +2,10 @@
 import { HOME_SLUG } from '@usstm/content/slugs'
 
 import PageScreen from '../components/PageScreen.astro'
-import { loadPage } from '../lib/site'
+import { servePage } from '../lib/serve-page'
 
-const answer = await loadPage(HOME_SLUG)
-Astro.response.status = answer.status
-if (answer.status === 503) Astro.response.headers.set('Retry-After', '60')
+const answer = await servePage(Astro, HOME_SLUG, '/')
+if (answer instanceof Response) return answer
 ---
 
 <PageScreen answer={answer} path="/" />

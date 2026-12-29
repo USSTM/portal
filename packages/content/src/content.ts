@@ -187,8 +187,8 @@ function addHeadingIds(document: Node) {
 
 /**
  * Markdoc's renderable tree for a valid body. Custom tags render as `Button`,
- * `Image`, `File`, `Callout`, `Embed`, `Events`, `Clubs`, `Board`, and
- * `ContactForm`. Raw HTML stays text. Throws if the body is not valid.
+ * `Image`, `File`, `Callout`, `Embed`, `Question`, `Events`, `Clubs`, `Board`,
+ * and `ContactForm`. Raw HTML stays text. Throws if the body is not valid.
  */
 export function renderContent(source: string): RenderableTreeNode {
   const result = analyze(source)

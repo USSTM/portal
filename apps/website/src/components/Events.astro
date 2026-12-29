@@ -1,0 +1,47 @@
+---
+// The `events` tag: a list or a monthly calendar, chosen by the address.
+import { readQuery } from '../lib/events'
+import { loadEvents } from '../lib/site'
+import EventList from './EventList.astro'
+import Month from './Month.astro'
+
+const events = await loadEvents()
+const now = new Date()
+const query = events && readQuery(Astro.url.searchParams, events, now)
+const path = Astro.url.pathname
+---
+
+<div class="ev" id="events_calendar">
+  {events && query ? (
+    <>
+      <div class="sw" role="group" aria-label="Show events as">
+        <a
+          href={`${path}#events_calendar`}
+          aria-current={query.view === 'list' ? 'true' : undefined}
+        >
+          List
+        </a>
+        <a
+          href="?view=month#events_calendar"
+          aria-current={query.view === 'month' ? 'true' : undefined}
+        >
+          Month
+        </a>
+      </div>
+      {query.view === 'list' ? (
+        <EventList
+          events={events}
+          now={now}
+          showPast={query.past}
+          page={query.page}
+        />
+      ) : (
+        <Month events={events} now={now} month={query.month} day={query.day} />
+      )}
+    </>
+  ) : (
+    <p class="none">
+      Events are unavailable right now. Please try again in a minute.
+    </p>
+  )}
+</div>

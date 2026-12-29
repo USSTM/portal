@@ -79,8 +79,22 @@ export const markdocConfig: Config = {
     image: block('Image', {
       attributes: {
         src: fileUrl,
-        alt: text('alt'),
+        // Required unless the image says it is decorative.
+        alt: { type: String },
+        decorative: { type: Boolean },
         caption: { type: String },
+      },
+      validate(node: Node) {
+        const { alt, decorative } = node.attributes
+        if (decorative === true)
+          return alt === undefined || alt === ''
+            ? []
+            : invalid('A decorative image has no alt text. Remove one.')
+        if (alt === undefined)
+          return invalid("Describe it with 'alt', or add decorative=true.")
+        return typeof alt === 'string' && !alt.trim()
+          ? invalid("'alt' cannot be empty.")
+          : []
       },
     }),
     file: {
@@ -100,6 +114,13 @@ export const markdocConfig: Config = {
       },
     },
     embed,
+    question: {
+      render: 'Question',
+      inline: false,
+      attributes: { title: text('title') },
+      validate: (node: Node) =>
+        node.children.length ? [] : invalid('Write the answer inside the tag.'),
+    },
     events: block('Events'),
     clubs: block('Clubs'),
     board: block('Board'),

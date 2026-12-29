@@ -3,8 +3,14 @@
 // ever created, and Astro escapes every string and attribute.
 import type { RenderableTreeNode, Tag } from '@usstm/content'
 
+import { isTag } from '../lib/content'
+import Board from './Board.astro'
+import Clubs from './Clubs.astro'
+import ContactForm from './ContactForm.astro'
+import Events from './Events.astro'
+
 interface Props {
-  node: RenderableTreeNode
+  node: RenderableTreeNode | Array<RenderableTreeNode>
 }
 
 const { node } = Astro.props
@@ -48,8 +54,14 @@ const ELEMENTS: Record<string, Array<string>> = {
   img: ['src', 'alt', 'title'],
 }
 
-// Tags whose sections are not built yet.
-const COMING_LATER = ['Events', 'Clubs', 'Board', 'ContactForm']
+// A list whose every item starts with a document is ruled, as in the design.
+const isDocument = (node: RenderableTreeNode | undefined) =>
+  node !== undefined &&
+  (isTag(node, 'File') ||
+    (isTag(node, 'a') && /\.pdf$/i.test(String(node.attributes.href))))
+const documents =
+  name === 'ul' &&
+  children.every((item) => isTag(item, 'li') && isDocument(item.children[0]))
 
 const Element = Object.hasOwn(ELEMENTS, name) ? name : null
 const kept = Object.fromEntries(
@@ -59,6 +71,22 @@ const kept = Object.fromEntries(
 
 {text !== null ? (
   text
+) : documents ? (
+  <ul class="docs">
+    {children.map((item) => {
+      const [link, ...note] = (item as Tag).children
+      return (
+        <li>
+          <Astro.self node={link} />
+          {note.length > 0 && (
+            <span>
+              <Astro.self node={note} />
+            </span>
+          )}
+        </li>
+      )
+    })}
+  </ul>
 ) : Element ? (
   <Element {...kept}>
     {children.map((child) => (
@@ -83,7 +111,7 @@ const kept = Object.fromEntries(
   </a>
 ) : name === 'Image' ? (
   <figure>
-    <img src={attributes.src} alt={attributes.alt} loading="lazy" />
+    <img src={attributes.src} alt={attributes.alt ?? ''} loading="lazy" />
     {attributes.caption && <figcaption>{attributes.caption}</figcaption>}
   </figure>
 ) : name === 'Callout' ? (
@@ -95,6 +123,11 @@ const kept = Object.fromEntries(
       <Astro.self node={child} />
     ))}
   </div>
+) : name === 'Embed' && Astro.locals.preview ? (
+  // A preview runs no scripts, which embeds need.
+  <p class="embed-off">
+    {attributes.title} (embedded content is not shown in previews)
+  </p>
 ) : name === 'Embed' ? (
   <iframe
     src={attributes.src}
@@ -103,8 +136,23 @@ const kept = Object.fromEntries(
     sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
     allow="fullscreen"
   />
-) : COMING_LATER.includes(name) ? (
-  <p class="coming">This section is coming soon.</p>
+) : name === 'Question' ? (
+  <details class="question">
+    <summary>{attributes.title}</summary>
+    <div>
+      {children.map((child) => (
+        <Astro.self node={child} />
+      ))}
+    </div>
+  </details>
+) : name === 'Events' ? (
+  <Events />
+) : name === 'Clubs' ? (
+  <Clubs />
+) : name === 'Board' ? (
+  <Board />
+) : name === 'ContactForm' ? (
+  <ContactForm />
 ) : (
   // Anything else, including the root, contributes only what is inside it.
   children.map((child) => <Astro.self node={child} />)

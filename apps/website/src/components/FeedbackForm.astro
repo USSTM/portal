@@ -1,0 +1,136 @@
+---
+// The academic feedback form, or what became of it. It works without
+// JavaScript: the route handles the post and says here what to show.
+import { QUESTIONS } from '../lib/feedback/answers'
+import type { FeedbackState } from '../lib/feedback/handle'
+import { CONTACT, PATH, SECTIONS } from '../lib/feedback/questions'
+import Field from './Field.astro'
+import Radios from './Radios.astro'
+import Trap from './Trap.astro'
+
+interface Props {
+  state: FeedbackState
+}
+
+const { sent, values, errors, problem, wait = 0 } = Astro.props.state
+const minutes = Math.ceil(wait / 60)
+const PROBLEMS = {
+  unreadable: 'We could not read the form. Please send it again.',
+  too_long: 'What you sent was too long to read. Please shorten your answers.',
+  limit: `The form has been sent too many times. Please try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+  rejected: 'Please try again later.',
+  unconfirmed:
+    'It may or may not have arrived. Please wait a few minutes before submitting it again.',
+}
+const wrong = QUESTIONS.filter(({ id }) => errors[id])
+// Two questions share their wording, so those are told apart by section.
+const repeated = (name: string) =>
+  QUESTIONS.filter((question) => question.name === name).length > 1
+---
+
+<div class="form">
+  {sent ? (
+    <div class="notice done" tabindex="-1" autofocus>
+      <p>
+        <strong>Your feedback has been submitted.</strong>
+      </p>
+      <p>
+        <a href={PATH}>Fill out the form again</a>
+      </p>
+    </div>
+  ) : (
+    <form method="post" action={PATH}>
+      {(problem || wrong.length > 0) && (
+        <div class="notice problem" tabindex="-1" autofocus>
+          <p>
+            <strong>
+              {problem === 'unconfirmed'
+                ? 'We could not confirm that your feedback was received'
+                : problem
+                  ? 'Your feedback was not submitted'
+                  : 'Please check these questions'}
+            </strong>
+          </p>
+          {problem && <p>{PROBLEMS[problem]}</p>}
+          {problem && (
+            <p>
+              You can also reach our VP Academic at{' '}
+              <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+            </p>
+          )}
+          {wrong.length > 0 && (
+            <ul class="wrongs">
+              {wrong.map(({ id, name, label, section }) => (
+                <li>
+                  <a href={`#f_${id}`}>
+                    {label}
+                    {repeated(name) && ` (${section})`}: {errors[id]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <p class="required-note">
+        Feedback Form - <span class="star">* indicates required question</span>
+      </p>
+      {SECTIONS.map(({ heading, questions }) => (
+        <>
+          <h2>{heading}</h2>
+          {questions.map((question) =>
+            question.type === 'ratings' ? (
+              <div class="ratings">
+                <p>
+                  {question.label}
+                  <span class="star" aria-hidden="true">
+                    {' '}
+                    *
+                  </span>
+                </p>
+                {question.rows.map((row) => (
+                  <Radios
+                    question={row}
+                    value={values[row.id]}
+                    error={errors[row.id]}
+                    rating
+                  />
+                ))}
+              </div>
+            ) : question.type === 'radios' ? (
+              <Radios
+                question={question}
+                value={values[question.id]}
+                error={errors[question.id]}
+              />
+            ) : (
+              <Field
+                id={`f_${question.id}`}
+                name={question.name}
+                label={question.label}
+                type={question.type}
+                required={question.required}
+                star={question.required}
+                value={values[question.id]}
+                error={errors[question.id]}
+                maxlength={question.maxlength}
+                placeholder={question.placeholder}
+                {...(question.type === 'textarea'
+                  ? { hint: question.hint }
+                  : {
+                      pattern: question.pattern,
+                      title: question.mismatch,
+                      autocomplete: question.autocomplete,
+                    })}
+              />
+            ),
+          )}
+        </>
+      ))}
+      <Trap />
+      <button type="submit" class="button">
+        Submit Feedback
+      </button>
+    </form>
+  )}
+</div>

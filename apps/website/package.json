@@ -7,7 +7,7 @@
     "build": "astro build",
     "start": "node server.mjs",
     "test": "vitest run",
-    "lint": "eslint src tests server.mjs astro.config.mjs",
+    "lint": "eslint src tests server.mjs listeners.mjs astro.config.mjs",
     "typecheck": "astro check"
   },
   "dependencies": {

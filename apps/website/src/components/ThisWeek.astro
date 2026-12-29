@@ -1,0 +1,127 @@
+---
+import { byline, thisWeek, upcoming, type SiteEvent } from '../lib/events'
+import { dayOf, format, timeOf } from '../lib/toronto'
+
+interface Props {
+  /** `null` when the Portal cannot be reached. */
+  events: Array<SiteEvent> | null
+}
+
+const { events } = Astro.props
+const now = new Date()
+const days = events ? thisWeek(events, now) : []
+const busy = days.some((day) => day.events.length > 0)
+const next = events && !busy ? upcoming(events, now)[0] : undefined
+const today = dayOf(now)
+
+const colours = ['sky', 'coral', 'mint', 'white']
+// Position gives each pennant its shape, and empty ones their length.
+const shape = (index: number) => (index < 3 ? '' : index === 3 ? 'm' : 'r')
+const link = (day: string, id: string) =>
+  `/events?view=month&month=${day.slice(0, 7)}&day=${day}#event-${id}`
+// The USSTM Club hosting alone goes without saying.
+const clubs = (event: SiteEvent) =>
+  event.host.shortName === 'USSTM' && !event.partners.length
+    ? null
+    : byline(event)
+---
+
+<section class="week" id="home_week">
+  <div class="w">
+    <div class="cap">
+      <h2>{next ? 'Next up' : 'This week'}</h2>
+      {!events ? (
+        <p>Events are unavailable right now. Please try again in a minute.</p>
+      ) : busy ? (
+        <p>
+          <a href="/events">See all events</a>
+        </p>
+      ) : next ? (
+        <p>Nothing on this week. Here is what is coming.</p>
+      ) : (
+        <p>
+          <a href="/events">See all events</a>
+        </p>
+      )}
+    </div>
+    <div class="beam"></div>
+    {busy ? (
+      <ul class="flutes">
+        {days.map(({ day, events }, index) => (
+          <li
+            class:list={[
+              'pen',
+              shape(index),
+              events.length ? colours[index % 4] : ['off', `off-${index + 1}`],
+              `n${Math.min(events.length, 4)}`,
+            ]}
+          >
+            <h3>
+              <b>{format.weekday(day)}</b> <span>{format.short(day)}</span>
+              {day === today && <span class="vh">, today</span>}
+            </h3>
+            {events.length ? (
+              <ul>
+                {events.map((event) => (
+                  <li>
+                    <a href={link(day, event.id)}>
+                      <b>{event.title}</b>
+                      <small>
+                        {event.firstDay < day
+                          ? 'continues'
+                          : timeOf(event.start)}
+                        , {event.location}
+                      </small>
+                      {clubs(event) && <small>{clubs(event)}</small>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span class="vh">No events</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="solo">
+        {next ? (
+          <div class="pen big coral">
+            <b class="date">
+              {format.weekday(next.firstDay)}, {format.short(next.firstDay)}
+            </b>
+            <h3>
+              <a href={link(next.firstDay, next.id)}>{next.title}</a>
+            </h3>
+            <p>
+              {timeOf(next.start)}, {next.location}
+            </p>
+            <p>Hosted by {byline(next)}</p>
+          </div>
+        ) : (
+          events && (
+            <div class="pen big coral">
+              <h3>Nothing scheduled yet</h3>
+              <p>
+                Check back soon, or see{' '}
+                <a href="/events?when=past">past events</a>.
+              </p>
+            </div>
+          )
+        )}
+        <div class:list={['pen', 'r', 'white', !events && 'big']}>
+          <b class="date">Join a club</b>
+          <a class="go-to" href="/clubs">
+            Find your people
+          </a>
+        </div>
+        <div class:list={['pen', 'r', 'mint', !events && 'big']}>
+          <b class="date">Get funding</b>
+          <a class="go-to" href="/funding">
+            For conferences and competitions
+          </a>
+        </div>
+      </div>
+    )}
+  </div>
+</section>

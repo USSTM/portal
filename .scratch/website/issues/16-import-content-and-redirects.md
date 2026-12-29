@@ -15,3 +15,7 @@ Spec: [`../spec.md`](../spec.md)
 - [ ] The financial policies are checked for both changes in the November 2026 motion.
 - [ ] Every old page address redirects to its replacement, and existing `/assets/...` PDF links still work.
 - [ ] Tests cover the redirects and rerunning the import.
+
+## Comments
+
+Home: add the questions as `## Questions` with `{% question title="..." %}` tags (text before the first question sits under the heading), then `## Land acknowledgement`. Events: put orientation under a `##` heading after `{% events /%}`. Documents are ruled when each list item starts with a `file` tag. Home's numbers and four values are in `apps/website/src/components/Home.astro`, so Editors cannot change them.
