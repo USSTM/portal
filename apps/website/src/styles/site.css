@@ -438,8 +438,32 @@ h1 {
 
 /* Home */
 
+/* The site's one photo, under a navy wash. It starts behind the header, which is
+   72px high, and fades to solid navy at the bottom to meet the week without an
+   edge. Until it loads, all of this is plain navy. design.md says how strong the
+   wash must be. */
 .hero {
+  position: relative;
   padding: clamp(24px, 4vw, 56px) var(--edge) clamp(32px, 4vw, 56px);
+}
+
+.hero::before {
+  --photo: url('../assets/hero-wide.avif');
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -72px 0 0;
+  background:
+    linear-gradient(transparent 75%, var(--navy)),
+    linear-gradient(rgb(0 41 86 / 0.68), rgb(0 41 86 / 0.68)),
+    var(--photo) 65% bottom / cover;
+}
+
+/* A taller cut around the campus, so that phones show it. */
+@media (max-width: 600px) {
+  .hero::before {
+    --photo: url('../assets/hero-narrow.avif');
+  }
 }
 
 .hero .w {
@@ -468,7 +492,6 @@ h1 {
 .hero svg {
   width: clamp(120px, 21vw, 290px);
   aspect-ratio: 430 / 406;
-  color: var(--sky);
 }
 
 .go {

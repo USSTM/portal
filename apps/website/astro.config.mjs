@@ -48,14 +48,16 @@ const localEnvironment = {
       })
     },
     'astro:server:setup': ({ server, logger }) => {
-      // The preview's frame has no origin, so to the dev server its fonts and
-      // uploaded files come from another site, which it refuses. Let those two
+      // The preview's frame has no origin, so to the dev server its fonts, photo,
+      // and uploaded files come from another site, which it refuses. Let those
       // through. This goes first once Astro has added its own middleware.
       server.httpServer?.once('listening', () =>
         server.middlewares.stack.unshift({
           route: '',
           handle: (request, response, next) => {
-            if (/^\/local-files\/|\.woff2?($|\?)/.test(request.url ?? '')) {
+            if (
+              /^\/local-files\/|\.(woff2?|avif)($|\?)/.test(request.url ?? '')
+            ) {
               response.setHeader('Access-Control-Allow-Origin', '*')
               delete request.headers['sec-fetch-site']
             }

@@ -4,7 +4,7 @@ The approved visual direction for `apps/website`. Open [`design.html`](design.ht
 
 ## Idea
 
-The logo is a column whose stripes end in points. Page titles sit in the column's capital, and content hangs below it as pennants. There are no photos: the look comes from type, colour, and the logo.
+The logo is a column whose stripes end in points. Page titles sit in the column's capital, and content hangs below it as pennants. The look comes from type, colour, and the logo. There is one photo, behind the hero on Home; no other photos decorate the site.
 
 ## Type and colour
 
@@ -31,6 +31,8 @@ The text of What is USSTM, the questions, and the land acknowledgement comes fro
 ## Rules
 
 - No parallax or carousels. Respect reduced motion.
+- The Home backdrop is the TMU campus from above, the lower part of a photo from [torontomu.ca](https://www.torontomu.ca/content/dam/about/about-header.jpg), in `apps/website/src/assets` with a taller cut for screens up to 600px. On wide screens the green quad shows between the name and the logo. It is decoration, so it is a CSS background. It runs behind the header on Home. Over it is an even navy at 68%, fading to solid navy only at the bottom. White text and the outline button need 4.5:1, and the logo 3:1, against the brightest pixel behind them at every width. At 68% they have at least 5.3:1. Measure again before lightening it or changing the photo.
+- The logo is always white on navy, including the browser tab icon.
 - Touch targets are at least 44px high.
 - The header stays exactly in place between pages: always leave room for the scrollbar, preload the main fonts, and open menus over the page instead of pushing it down.
 - The sketch switches views with JavaScript. The website must also work without it, so views, months, and selected days are links with their own addresses.
