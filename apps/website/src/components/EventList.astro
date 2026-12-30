@@ -1,0 +1,64 @@
+---
+import {
+  byMonth,
+  past,
+  PAST_PAGE_SIZE,
+  upcoming,
+  type SiteEvent,
+} from '../lib/events'
+import { format } from '../lib/toronto'
+import EventItem from './EventItem.astro'
+
+interface Props {
+  events: Array<SiteEvent>
+  now: Date
+  showPast: boolean
+  page: number
+}
+
+const { events, now, showPast, page } = Astro.props
+const all = showPast ? past(events, now) : upcoming(events, now)
+const shown = showPast
+  ? all.slice((page - 1) * PAST_PAGE_SIZE, page * PAST_PAGE_SIZE)
+  : all
+const pastPage = (number: number) => `?when=past&page=${number}#events_calendar`
+---
+
+{!shown.length && (
+  <p class="none">{showPast ? 'No past events.' : 'No upcoming events yet.'}</p>
+)}
+{byMonth(shown).map((group) => (
+  <>
+    <h2>{format.month(group.month)}</h2>
+    <ul class="evs">
+      {group.events.map((event) => (
+        <EventItem event={event} />
+      ))}
+    </ul>
+  </>
+))}
+<p class="more">
+  {showPast ? (
+    <>
+      {page > 1 && (
+        <a class="button" href={pastPage(page - 1)}>
+          Newer events
+        </a>
+      )}
+      {page * PAST_PAGE_SIZE < all.length && (
+        <a class="button" href={pastPage(page + 1)}>
+          Older events
+        </a>
+      )}
+      <a class="button" href={`${Astro.url.pathname}#events_calendar`}>
+        See upcoming events
+      </a>
+    </>
+  ) : (
+    past(events, now).length > 0 && (
+      <a class="button" href="?when=past#events_calendar">
+        See past events
+      </a>
+    )
+  )}
+</p>

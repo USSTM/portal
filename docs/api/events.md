@@ -1,6 +1,7 @@
 # Public Events API
 
-The public Events API exposes past and future USSTM Events without authentication.
+The public Events API exposes past and future published USSTM Events without
+authentication. Unpublished Events are never included.
 
 ## List Events
 
@@ -8,7 +9,7 @@ The public Events API exposes past and future USSTM Events without authenticatio
 GET /api/v1/events?from=<RFC3339>&to=<RFC3339>
 ```
 
-Both query parameters are optional. Omitting both returns every Event. Results are ordered by `startAt` ascending.
+Both query parameters are optional. Omitting both returns every published Event. Results are ordered by `startAt` ascending.
 
 A bounded query uses interval overlap semantics:
 

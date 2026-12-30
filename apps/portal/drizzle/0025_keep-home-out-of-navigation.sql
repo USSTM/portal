@@ -1,0 +1,1 @@
+ALTER TABLE "pages" ADD CONSTRAINT "pages_home_not_in_navigation" CHECK ("pages"."slug" <> 'home' OR "pages"."navigation" = 'hidden');

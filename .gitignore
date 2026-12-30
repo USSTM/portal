@@ -7,8 +7,13 @@ dist
 .env.local
 .env.*.local
 coverage
+.astro
+.test-dist
 playwright-report
 test-results
 apps/portal/routeTree.gen.ts
 .DS_Store
 .scratch/legacy-export/
+
+# Local file storage used in development.
+.local-files/

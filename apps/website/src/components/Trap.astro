@@ -1,0 +1,10 @@
+---
+// A field only spam fills in. It is off the screen, not read out, and not
+// reachable by keyboard.
+import { TRAP } from '../lib/forms/body'
+---
+
+<div class="trap" aria-hidden="true">
+  <label for="f_trap">Leave this empty</label>
+  <input id="f_trap" name={TRAP} tabindex="-1" autocomplete="off" />
+</div>

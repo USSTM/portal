@@ -95,3 +95,18 @@ docker compose --env-file /etc/usstm-portal/production.env -f compose.production
 ```
 
 Restore it with `pg_restore` only into an empty recovery database. A snapshot is not a verified backup until that recovery exercise succeeds.
+
+## Website file storage
+
+Images and documents uploaded through the Portal are stored in the `usstm-website-files` S3 bucket in `ca-central-1`. Set these in the production environment file:
+
+```sh
+FILES_S3_BUCKET=usstm-website-files
+FILES_S3_REGION=ca-central-1
+```
+
+Both are optional: without them in production, uploads answer HTTP 503, nothing is written to the container's disk, and the rest of the Portal works. Recreate the `portal` container after changing them. Local development leaves them unset and stores files in `apps/portal/.local-files`.
+
+The Portal uses the EC2 instance role, so no access keys are needed. Anyone with a file's URL can read it, including files used only on unpublished Pages, so do not upload confidential files. The bucket cannot be listed, and versioning allows overwritten or deleted files to be recovered.
+
+The bucket policies, the 32 MB limit on `/api/uploads`, and the image security policy are managed in the infrastructure repository.

@@ -16,6 +16,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as OfficeHoursRouteImport } from './routes/office-hours'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as ClubsRouteImport } from './routes/clubs'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RoomBCalendarRouteImport } from './routes/room-b_.calendar'
@@ -24,6 +25,8 @@ import { Route as AdminMembersRouteImport } from './routes/admin/members'
 import { Route as AdminClubsRouteImport } from './routes/admin/clubs'
 import { Route as AdminBoardMembersRouteImport } from './routes/admin/board-members'
 import { Route as AdminAuditHistoryRouteImport } from './routes/admin/audit-history'
+import { Route as AdminPagesIndexRouteImport } from './routes/admin/pages/index'
+import { Route as AdminPagesPageIdRouteImport } from './routes/admin/pages/$pageId'
 
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
@@ -58,6 +61,11 @@ const EventsRoute = EventsRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubsRoute = ClubsRouteImport.update({
+  id: '/clubs',
+  path: '/clubs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountRoute = AccountRouteImport.update({
@@ -100,10 +108,21 @@ const AdminAuditHistoryRoute = AdminAuditHistoryRouteImport.update({
   path: '/admin/audit-history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminPagesIndexRoute = AdminPagesIndexRouteImport.update({
+  id: '/admin/pages/',
+  path: '/admin/pages/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPagesPageIdRoute = AdminPagesPageIdRouteImport.update({
+  id: '/admin/pages/$pageId',
+  path: '/admin/pages/$pageId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/clubs': typeof ClubsRoute
   '/contact': typeof ContactRoute
   '/events': typeof EventsRoute
   '/office-hours': typeof OfficeHoursRoute
@@ -117,10 +136,13 @@ export interface FileRoutesByFullPath {
   '/admin/members': typeof AdminMembersRoute
   '/admin/resources': typeof AdminResourcesRoute
   '/room-b/calendar': typeof RoomBCalendarRoute
+  '/admin/pages/$pageId': typeof AdminPagesPageIdRoute
+  '/admin/pages/': typeof AdminPagesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/clubs': typeof ClubsRoute
   '/contact': typeof ContactRoute
   '/events': typeof EventsRoute
   '/office-hours': typeof OfficeHoursRoute
@@ -134,11 +156,14 @@ export interface FileRoutesByTo {
   '/admin/members': typeof AdminMembersRoute
   '/admin/resources': typeof AdminResourcesRoute
   '/room-b/calendar': typeof RoomBCalendarRoute
+  '/admin/pages/$pageId': typeof AdminPagesPageIdRoute
+  '/admin/pages': typeof AdminPagesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/clubs': typeof ClubsRoute
   '/contact': typeof ContactRoute
   '/events': typeof EventsRoute
   '/office-hours': typeof OfficeHoursRoute
@@ -152,12 +177,15 @@ export interface FileRoutesById {
   '/admin/members': typeof AdminMembersRoute
   '/admin/resources': typeof AdminResourcesRoute
   '/room-b_/calendar': typeof RoomBCalendarRoute
+  '/admin/pages/$pageId': typeof AdminPagesPageIdRoute
+  '/admin/pages/': typeof AdminPagesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/account'
+    | '/clubs'
     | '/contact'
     | '/events'
     | '/office-hours'
@@ -171,10 +199,13 @@ export interface FileRouteTypes {
     | '/admin/members'
     | '/admin/resources'
     | '/room-b/calendar'
+    | '/admin/pages/$pageId'
+    | '/admin/pages/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/account'
+    | '/clubs'
     | '/contact'
     | '/events'
     | '/office-hours'
@@ -188,10 +219,13 @@ export interface FileRouteTypes {
     | '/admin/members'
     | '/admin/resources'
     | '/room-b/calendar'
+    | '/admin/pages/$pageId'
+    | '/admin/pages'
   id:
     | '__root__'
     | '/'
     | '/account'
+    | '/clubs'
     | '/contact'
     | '/events'
     | '/office-hours'
@@ -205,11 +239,14 @@ export interface FileRouteTypes {
     | '/admin/members'
     | '/admin/resources'
     | '/room-b_/calendar'
+    | '/admin/pages/$pageId'
+    | '/admin/pages/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  ClubsRoute: typeof ClubsRoute
   ContactRoute: typeof ContactRoute
   EventsRoute: typeof EventsRoute
   OfficeHoursRoute: typeof OfficeHoursRoute
@@ -223,6 +260,8 @@ export interface RootRouteChildren {
   AdminMembersRoute: typeof AdminMembersRoute
   AdminResourcesRoute: typeof AdminResourcesRoute
   RoomBCalendarRoute: typeof RoomBCalendarRoute
+  AdminPagesPageIdRoute: typeof AdminPagesPageIdRoute
+  AdminPagesIndexRoute: typeof AdminPagesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -274,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubs': {
+      id: '/clubs'
+      path: '/clubs'
+      fullPath: '/clubs'
+      preLoaderRoute: typeof ClubsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account': {
@@ -332,12 +378,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditHistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/pages/': {
+      id: '/admin/pages/'
+      path: '/admin/pages'
+      fullPath: '/admin/pages/'
+      preLoaderRoute: typeof AdminPagesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/pages/$pageId': {
+      id: '/admin/pages/$pageId'
+      path: '/admin/pages/$pageId'
+      fullPath: '/admin/pages/$pageId'
+      preLoaderRoute: typeof AdminPagesPageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  ClubsRoute: ClubsRoute,
   ContactRoute: ContactRoute,
   EventsRoute: EventsRoute,
   OfficeHoursRoute: OfficeHoursRoute,
@@ -351,6 +412,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminMembersRoute: AdminMembersRoute,
   AdminResourcesRoute: AdminResourcesRoute,
   RoomBCalendarRoute: RoomBCalendarRoute,
+  AdminPagesPageIdRoute: AdminPagesPageIdRoute,
+  AdminPagesIndexRoute: AdminPagesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

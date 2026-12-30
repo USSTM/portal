@@ -1,0 +1,112 @@
+---
+// One labelled control, with its hint and error tied to it.
+interface Props {
+  name: string
+  label: string
+  /** Defaults to `f_` and the name. */
+  id?: string
+  type?: 'text' | 'email' | 'date' | 'select' | 'textarea'
+  required?: boolean
+  /** Marks the label with an asterisk. */
+  star?: boolean
+  pattern?: string
+  /** What the pattern asks for, which the browser adds to its own message. */
+  title?: string
+  placeholder?: string
+  value?: string
+  error?: string
+  hint?: string
+  /** For a `select`: `[value, label]` pairs, after a prompt. */
+  options?: ReadonlyArray<readonly [string, string]>
+  prompt?: string
+  autocomplete?: string
+  maxlength?: number
+}
+
+const {
+  name,
+  label,
+  id = `f_${Astro.props.name}`,
+  type = 'text',
+  required = true,
+  star,
+  pattern,
+  title,
+  placeholder,
+  value = '',
+  error,
+  hint,
+  options = [],
+  prompt,
+  autocomplete,
+  maxlength,
+} = Astro.props
+
+const described = [hint && `${id}_hint`, error && `${id}_error`]
+  .filter(Boolean)
+  .join(' ')
+const shared = {
+  id,
+  name,
+  required,
+  'aria-invalid': error ? ('true' as const) : undefined,
+  'aria-describedby': described || undefined,
+}
+const chosen = options.some(([option]) => option === value)
+---
+
+<div class:list={['field', error && 'wrong']}>
+  <label for={id}>
+    {label}
+    {star && (
+      <span class="star" aria-hidden="true">
+        {' '}
+        *
+      </span>
+    )}
+  </label>
+  {hint && (
+    <p class="hint" id={`${id}_hint`}>
+      {hint}
+    </p>
+  )}
+  {error && (
+    <p class="error" id={`${id}_error`}>
+      <span class="vh">Error:</span> {error}
+    </p>
+  )}
+  {type === 'select' ? (
+    <div class="select">
+      <select {...shared}>
+        <option value="" disabled selected={!chosen}>
+          {prompt}
+        </option>
+        {options.map(([option, text]) => (
+          <option value={option} selected={option === value}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
+  ) : type === 'textarea' ? (
+    // A browser drops one new line after the opening tag, so give it one.
+    <textarea
+      {...shared}
+      rows="8"
+      maxlength={maxlength}
+      placeholder={placeholder}
+      set:text={`\n${value}`}
+    />
+  ) : (
+    <input
+      {...shared}
+      type={type}
+      value={value}
+      autocomplete={autocomplete}
+      maxlength={maxlength}
+      pattern={pattern}
+      title={title}
+      placeholder={placeholder}
+    />
+  )}
+</div>

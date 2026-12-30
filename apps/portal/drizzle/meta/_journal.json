@@ -120,6 +120,69 @@
       "when": 1794679843683,
       "tag": "0016_support-superuser-room-b-creators",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798488184944,
+      "tag": "0017_add-events-published",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798488526970,
+      "tag": "0018_add-club-profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798488909949,
+      "tag": "0019_add-club-logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798489652133,
+      "tag": "0020_add-board-profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798490013848,
+      "tag": "0021_add-editors",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798490669156,
+      "tag": "0022_add-pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798490669697,
+      "tag": "0023_add-built-in-pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798508100558,
+      "tag": "0024_add-home-page",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798508101303,
+      "tag": "0025_keep-home-out-of-navigation",
+      "breakpoints": true
     }
   ]
 }

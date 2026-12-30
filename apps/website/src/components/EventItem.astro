@@ -1,0 +1,36 @@
+---
+import { byline, dateRange, timeRange, type SiteEvent } from '../lib/events'
+import { format } from '../lib/toronto'
+import Description from './Description.astro'
+
+interface Props {
+  event: SiteEvent
+  heading?: 'h3' | 'h4'
+  open?: boolean
+}
+
+const { event, heading: Heading = 'h3', open = false } = Astro.props
+const dates = dateRange(event)
+---
+
+<li id={`event-${event.id}`}>
+  <div class={`day ${event.colour}`} aria-hidden="true">
+    <b>{format.weekday(event.firstDay)}</b>
+    {Number(event.firstDay.slice(8))}
+  </div>
+  <div>
+    <Heading class="title">{event.title}</Heading>
+    <p>
+      {!dates && <span class="vh">{format.long(event.firstDay)}, </span>}
+      {[dates, timeRange(event), event.location].filter(Boolean).join(', ')}
+    </p>
+    <p class="by">{byline(event)}</p>
+    <details open={open}>
+      <summary>
+        Details<span class="vh"> for {event.title}</span>
+      </summary>
+      <Description text={event.description} />
+      <p>{event.address}</p>
+    </details>
+  </div>
+</li>

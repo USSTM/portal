@@ -24,6 +24,10 @@ import {
   reactivateMemberAction,
   revokeClubAccessAction,
 } from '../../features/admin/member-actions'
+import {
+  grantEditorAction,
+  revokeEditorAction,
+} from '../../features/admin/editor-actions'
 import { getClubs } from '../../features/admin/club-actions'
 import {
   deactivateAdministratorAction,
@@ -93,8 +97,9 @@ function Members() {
     const form = new FormData(formElement)
     const clubIds = form.getAll('clubIds').map(String)
     const administrator = isSuperuser && form.get('administrator') === 'on'
-    if (!administrator && clubIds.length === 0) {
-      setError('At least one Club Access grant is required.')
+    const editor = form.get('editor') === 'on'
+    if (!administrator && !editor && clubIds.length === 0) {
+      setError('Choose Editor or at least one Club.')
       return
     }
     try {
@@ -103,6 +108,7 @@ function Members() {
           administrator,
           clubIds,
           displayName: String(form.get('displayName') ?? ''),
+          editor,
           email: String(form.get('email') ?? ''),
         },
       })
@@ -167,6 +173,14 @@ function Members() {
                   Grant Administrator (includes USSTM Club Access)
                 </label>
               )}
+              <label className="flex items-center gap-2 text-sm cursor-pointer bg-secondary/30 border border-border rounded-md p-2">
+                <input
+                  name="editor"
+                  type="checkbox"
+                  className="rounded border-border text-primary focus:ring-primary"
+                />
+                Grant Editor (maintains website content)
+              </label>
               <fieldset>
                 <legend className="text-sm font-medium mb-2">
                   Initial Club Access
@@ -328,6 +342,11 @@ function Members() {
                           <ShieldCheck className="w-3 h-3" /> Administrator
                         </span>
                       )}
+                      {member.isEditor && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-secondary/50 text-foreground text-[11px] font-medium border border-border">
+                          Editor
+                        </span>
+                      )}
                       {member.grants.length > 0
                         ? member.grants.map((grant) => (
                             <span
@@ -337,7 +356,8 @@ function Members() {
                               {grant.shortName}
                             </span>
                           ))
-                        : !member.isAdministrator && (
+                        : !member.isAdministrator &&
+                          !member.isEditor && (
                             <span className="text-xs italic text-muted-foreground/50">
                               None
                             </span>
@@ -424,6 +444,8 @@ function ManageMemberModal({
   const revokeAccess = useServerFn(revokeClubAccessAction)
   const deactivate = useServerFn(deactivateMemberAction)
   const reactivate = useServerFn(reactivateMemberAction)
+  const grantEditor = useServerFn(grantEditorAction)
+  const revokeEditor = useServerFn(revokeEditorAction)
 
   const editAdministrator = useServerFn(editAdministratorAction)
   const grantAdministrator = useServerFn(grantAdministratorAction)
@@ -757,6 +779,38 @@ function ManageMemberModal({
               )}
             </div>
 
+            {/* Editor Section */}
+            <div className="space-y-3 border-b border-border pb-5">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Editor Grant
+              </span>
+              <p className="text-xs text-muted-foreground">
+                Editors maintain website content.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  member.isEditor
+                    ? runAction(
+                        () => revokeEditor({ data: { memberId: member.id } }),
+                        'Editor revoked.',
+                      )
+                    : runAction(
+                        () => grantEditor({ data: { memberId: member.id } }),
+                        'Editor granted.',
+                      )
+                }
+                disabled={isSubmitting}
+                className={`w-full px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                  member.isEditor
+                    ? 'text-destructive hover:bg-destructive/10'
+                    : 'bg-primary/10 text-primary hover:bg-primary/20'
+                }`}
+              >
+                {member.isEditor ? 'Revoke Editor' : 'Grant Editor'}
+              </button>
+            </div>
+
             {/* Board Position (Administrator only) */}
             {member.isAdministrator && isSuperuser && (
               <div className="space-y-3 border-b border-border pb-5">
@@ -920,80 +974,98 @@ function ManageMemberModal({
           </div>
         ) : (
           /* Deactivated Member Reactivation */
-          <form
-            className="space-y-4"
-            onSubmit={async (event) => {
-              event.preventDefault()
-              const form = new FormData(event.currentTarget)
-              const clubIds = form.getAll('clubIds').map(String)
-              const administrator = form.get('administrator') === 'on'
-              if (member.isAdministrator) {
-                if (!administrator && clubIds.length === 0) {
-                  setModalError('At least one grant is required.')
-                  return
+          <div className="space-y-4">
+            <form
+              className="space-y-4"
+              onSubmit={async (event) => {
+                event.preventDefault()
+                const form = new FormData(event.currentTarget)
+                const clubIds = form.getAll('clubIds').map(String)
+                const administrator = form.get('administrator') === 'on'
+                if (member.isAdministrator) {
+                  if (!administrator && clubIds.length === 0) {
+                    setModalError('At least one grant is required.')
+                    return
+                  }
+                  await runAction(
+                    () =>
+                      reactivateAdministrator({
+                        data: { administrator, clubIds, memberId: member.id },
+                      }),
+                    'Administrator reactivated.',
+                  )
+                } else {
+                  if (clubIds.length === 0) {
+                    setModalError('At least one Club Access grant is required.')
+                    return
+                  }
+                  await runAction(
+                    () =>
+                      reactivate({ data: { clubIds, memberId: member.id } }),
+                    'Member reactivated.',
+                  )
                 }
-                await runAction(
-                  () =>
-                    reactivateAdministrator({
-                      data: { administrator, clubIds, memberId: member.id },
-                    }),
-                  'Administrator reactivated.',
-                )
-              } else {
-                if (clubIds.length === 0) {
-                  setModalError('At least one Club Access grant is required.')
-                  return
-                }
-                await runAction(
-                  () => reactivate({ data: { clubIds, memberId: member.id } }),
-                  'Member reactivated.',
-                )
-              }
-            }}
-          >
-            {member.isAdministrator && isSuperuser && (
-              <label className="flex items-center gap-2 text-xs cursor-pointer bg-secondary/30 border border-border rounded-md p-2.5">
-                <input
-                  name="administrator"
-                  type="checkbox"
-                  defaultChecked
-                  className="rounded border-border text-primary focus:ring-primary"
-                />
-                Restore Administrator grant (includes USSTM Club Access)
-              </label>
-            )}
-            <fieldset className="border border-border rounded-md p-3">
-              <legend className="text-xs font-medium px-1 text-muted-foreground">
-                {member.isAdministrator
-                  ? 'Club Access to grant'
-                  : 'Access to grant on reactivation'}
-              </legend>
-              <div className="max-h-[140px] overflow-y-auto space-y-1.5 mt-1">
-                {clubs.map((club) => (
-                  <label
-                    className="flex items-center gap-2 text-xs cursor-pointer hover:bg-secondary/50 p-1.5 rounded transition-colors"
-                    key={club.id}
-                  >
-                    <input
-                      name="clubIds"
-                      type="checkbox"
-                      value={club.id}
-                      className="rounded border-border text-primary focus:ring-primary"
-                    />{' '}
-                    {club.shortName}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 px-3 py-2 rounded-md text-xs font-medium transition-colors shadow-sm cursor-pointer disabled:opacity-50"
+              }}
             >
-              <UserCheck className="w-3.5 h-3.5" /> Reactivate{' '}
-              {member.isAdministrator ? 'Administrator' : 'Member'}
-            </button>
-          </form>
+              {member.isAdministrator && isSuperuser && (
+                <label className="flex items-center gap-2 text-xs cursor-pointer bg-secondary/30 border border-border rounded-md p-2.5">
+                  <input
+                    name="administrator"
+                    type="checkbox"
+                    defaultChecked
+                    className="rounded border-border text-primary focus:ring-primary"
+                  />
+                  Restore Administrator grant (includes USSTM Club Access)
+                </label>
+              )}
+              <fieldset className="border border-border rounded-md p-3">
+                <legend className="text-xs font-medium px-1 text-muted-foreground">
+                  {member.isAdministrator
+                    ? 'Club Access to grant'
+                    : 'Access to grant on reactivation'}
+                </legend>
+                <div className="max-h-[140px] overflow-y-auto space-y-1.5 mt-1">
+                  {clubs.map((club) => (
+                    <label
+                      className="flex items-center gap-2 text-xs cursor-pointer hover:bg-secondary/50 p-1.5 rounded transition-colors"
+                      key={club.id}
+                    >
+                      <input
+                        name="clubIds"
+                        type="checkbox"
+                        value={club.id}
+                        className="rounded border-border text-primary focus:ring-primary"
+                      />{' '}
+                      {club.shortName}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 px-3 py-2 rounded-md text-xs font-medium transition-colors shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                <UserCheck className="w-3.5 h-3.5" /> Reactivate{' '}
+                {member.isAdministrator ? 'Administrator' : 'Member'}
+              </button>
+            </form>
+            {!member.isAdministrator && (
+              <button
+                type="button"
+                onClick={() =>
+                  runAction(
+                    () => grantEditor({ data: { memberId: member.id } }),
+                    'Editor granted and Member reactivated.',
+                  )
+                }
+                disabled={isSubmitting}
+                className="w-full px-3 py-2 rounded-md text-xs font-medium text-primary border border-primary/20 hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Reactivate with Editor only
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -1,0 +1,10 @@
+---
+import PageScreen from '../components/PageScreen.astro'
+import { servePage } from '../lib/serve-page'
+
+const slug = Astro.params.slug!
+const answer = await servePage(Astro, slug, `/${slug}`)
+if (answer instanceof Response) return answer
+---
+
+<PageScreen answer={answer} path={`/${slug}`} />

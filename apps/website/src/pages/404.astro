@@ -1,0 +1,7 @@
+---
+import PageScreen from '../components/PageScreen.astro'
+
+Astro.response.status = 404
+---
+
+<PageScreen answer={{ status: 404 }} path={Astro.url.pathname} />

@@ -1,8 +1,11 @@
 export interface PortalCapabilities {
   clubAccess: boolean
   boardMember: boolean
+  editor: boolean
   administrator: boolean
   superuser: boolean
+  /** A non-Administrator with Club Access to a Club that has a public profile. */
+  clubProfile?: boolean
 }
 
 export interface PortalNavigationItem {
@@ -49,6 +52,12 @@ export function navigationForCapabilities(
       to: '/events',
       description: 'Create and manage events for your club.',
     })
+  } else if (capabilities.boardMember || capabilities.editor) {
+    navigation.push({
+      label: 'Events',
+      to: '/events',
+      description: 'See events from every club.',
+    })
   }
 
   if (capabilities.clubAccess) {
@@ -57,6 +66,14 @@ export function navigationForCapabilities(
       to: '/account',
       hash: 'clubs',
       description: 'Manage club access.',
+    })
+  }
+
+  if (capabilities.clubProfile) {
+    navigation.push({
+      label: 'Club profile',
+      to: '/clubs',
+      description: "Edit your club's public profile.",
     })
   }
 
@@ -79,6 +96,19 @@ export function navigationForCapabilities(
     to: '/room-b',
     description: 'View EPH 442B availability and manage reservations.',
   })
+
+  if (
+    capabilities.editor ||
+    capabilities.administrator ||
+    capabilities.superuser
+  ) {
+    navigation.push({
+      label: 'Pages',
+      to: '/admin/pages',
+      description: 'Write and publish website pages.',
+      section: 'admin',
+    })
+  }
 
   if (capabilities.administrator || capabilities.superuser) {
     navigation.push(

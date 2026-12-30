@@ -1,0 +1,25 @@
+---
+import Layout from '../layouts/Layout.astro'
+import { SITE_NAME } from '../lib/site'
+import Cap from './Cap.astro'
+
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+---
+
+<Layout title={`${title} | ${SITE_NAME}`}>
+  <Cap title={title} />
+  <section class="band white">
+    <div class="w prose">
+      <p>
+        <slot />
+      </p>
+      <p>
+        <a href="/">Go to the home page</a>
+      </p>
+    </div>
+  </section>
+</Layout>

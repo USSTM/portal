@@ -1,0 +1,11 @@
+---
+import { HOME_SLUG } from '@usstm/content/slugs'
+
+import PageScreen from '../components/PageScreen.astro'
+import { servePage } from '../lib/serve-page'
+
+const answer = await servePage(Astro, HOME_SLUG, '/')
+if (answer instanceof Response) return answer
+---
+
+<PageScreen answer={answer} path="/" />

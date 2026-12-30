@@ -1,0 +1,171 @@
+---
+// The `contact-form` tag. It works without JavaScript: the Page's route handles
+// the post and says here what to show.
+import {
+  EMAIL_MAX,
+  FIELDS,
+  LABELS,
+  MESSAGE_MAX,
+  NAME_MAX,
+  PROGRAMS,
+  SUBJECT_MAX,
+  TOPICS,
+  YEARS,
+} from '../lib/contact/fields'
+import { settings } from '../lib/site'
+import Field from './Field.astro'
+import Trap from './Trap.astro'
+
+const state = Astro.locals.contact
+// A second tag on the same Page would repeat every id.
+const first = state && !state.shown
+if (state) state.shown = true
+
+const { path = '', sent, values = {}, errors = {}, problem } = state ?? {}
+const email = settings.contactEmail
+const minutes = Math.ceil((state?.wait ?? 0) / 60)
+const PROBLEMS = {
+  unreadable: 'We could not read the form. Please send it again.',
+  too_long: 'What you sent was too long to read. Please shorten your message.',
+  limit: `Too many messages have been sent. Please try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+  rejected: 'Your message was not sent. Please try again later.',
+  unconfirmed:
+    'We could not confirm that your message was sent. Please wait a few minutes before sending it again.',
+  unavailable: 'The contact form is unavailable right now.',
+}
+const wrong = FIELDS.filter((field) => errors[field])
+const same = (value: string) => [value, value] as const
+---
+
+{first && (
+  <div class="form" id="contact_form">
+    {!settings.mail && !problem ? (
+      <div class="notice">
+        <p>
+          <strong>The contact form is unavailable right now.</strong>
+        </p>
+        <p>
+          Please email us at <a href={`mailto:${email}`}>{email}</a>.
+        </p>
+      </div>
+    ) : sent ? (
+      <div class="notice done" tabindex="-1" autofocus>
+        <p>
+          <strong>Your message has been submitted!</strong>
+        </p>
+        <p>
+          <a href={path}>Send another message</a>
+        </p>
+      </div>
+    ) : (
+      <form method="post" action={path}>
+        {(problem || wrong.length > 0) && (
+          <div class="notice problem" tabindex="-1" autofocus>
+            <p>
+              <strong>
+                {problem
+                  ? 'Your message was not submitted'
+                  : 'Please check these fields'}
+              </strong>
+            </p>
+            {problem && <p>{PROBLEMS[problem]}</p>}
+            {problem && (
+              <p>
+                You can also email us at <a href={`mailto:${email}`}>{email}</a>
+                .
+              </p>
+            )}
+            {wrong.length > 0 && (
+              <ul class="wrongs">
+                {wrong.map((field) => (
+                  <li>
+                    <a href={`#f_${field}`}>
+                      {LABELS[field]}: {errors[field]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        <p>All fields are required.</p>
+        <div class="row">
+          <Field
+            name="firstName"
+            label={LABELS.firstName}
+            value={values.firstName}
+            error={errors.firstName}
+            autocomplete="given-name"
+            maxlength={NAME_MAX}
+          />
+          <Field
+            name="lastName"
+            label={LABELS.lastName}
+            value={values.lastName}
+            error={errors.lastName}
+            autocomplete="family-name"
+            maxlength={NAME_MAX}
+          />
+        </div>
+        <Field
+          name="email"
+          label={LABELS.email}
+          type="email"
+          hint="Your address ending in @torontomu.ca"
+          value={values.email}
+          error={errors.email}
+          autocomplete="email"
+          maxlength={EMAIL_MAX}
+        />
+        <div class="row">
+          <Field
+            name="program"
+            label={LABELS.program}
+            type="select"
+            prompt="-- Select your program --"
+            options={PROGRAMS.map(same)}
+            value={values.program}
+            error={errors.program}
+          />
+          <Field
+            name="year"
+            label={LABELS.year}
+            type="select"
+            prompt="-- Select your year --"
+            options={YEARS.map(same)}
+            value={values.year}
+            error={errors.year}
+          />
+        </div>
+        <Field
+          name="natureOfRequest"
+          label={LABELS.natureOfRequest}
+          type="select"
+          prompt="Please select an option"
+          options={TOPICS}
+          value={values.natureOfRequest}
+          error={errors.natureOfRequest}
+        />
+        <Field
+          name="subject"
+          label={LABELS.subject}
+          value={values.subject}
+          error={errors.subject}
+          maxlength={SUBJECT_MAX}
+        />
+        <Field
+          name="message"
+          label={LABELS.message}
+          type="textarea"
+          hint={`Please describe your reason for contact. Up to ${MESSAGE_MAX.toLocaleString('en-CA')} characters.`}
+          value={values.message}
+          error={errors.message}
+        />
+        <Trap />
+        <button type="submit" class="button">
+          Submit
+        </button>
+      </form>
+    )}
+  </div>
+)}

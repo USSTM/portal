@@ -24,6 +24,7 @@ export const createMemberAction = createServerFn({ method: 'POST' })
       administrator: z.boolean().optional(),
       clubIds: z.array(z.string().uuid()),
       displayName: z.string().trim().min(1).max(200),
+      editor: z.boolean().optional(),
       email: z.string().email(),
     }),
   )

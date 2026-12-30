@@ -1,0 +1,50 @@
+---
+// A Page, or the reason there is none. The route sets the response status.
+import Layout from '../layouts/Layout.astro'
+import { FULL_NAME, SITE_NAME, type PageAnswer } from '../lib/site'
+import Cap from './Cap.astro'
+import Home from './Home.astro'
+import Message from './Message.astro'
+import PageBody from './PageBody.astro'
+
+interface Props {
+  answer: PageAnswer
+  path: string
+}
+
+const { answer, path } = Astro.props
+const isHome = path === '/'
+// Said in the tab and read first, when a posted form comes back.
+const contact = Astro.locals.contact
+const failed =
+  contact && (contact.problem || Object.keys(contact.errors).length > 0)
+---
+
+{answer.status === 200 ? (
+  <Layout
+    title={`${failed ? 'Error: ' : ''}${
+      isHome
+        ? `${SITE_NAME} | ${FULL_NAME}`
+        : `${answer.page.title} | ${SITE_NAME}`
+    }`}
+    description={answer.page.description}
+    path={path}
+  >
+    {isHome ? (
+      <Home content={answer.page.content} />
+    ) : (
+      <>
+        <Cap title={answer.page.title} description={answer.page.description} />
+        <PageBody content={answer.page.content} />
+      </>
+    )}
+  </Layout>
+) : answer.status === 404 ? (
+  <Message title="Page not found">
+    There is no page at this address. It may have moved.
+  </Message>
+) : (
+  <Message title="This page is unavailable">
+    We could not load this page. Please try again in a minute.
+  </Message>
+)}

@@ -75,6 +75,7 @@ function Events() {
       endAt: String(form.get('endAt') ?? ''),
       location: String(form.get('location') ?? ''),
       owningClubId: String(form.get('owningClubId') ?? ''),
+      published: form.get('published') === 'on',
       startAt: String(form.get('startAt') ?? ''),
       title: String(form.get('title') ?? ''),
     }
@@ -92,14 +93,14 @@ function Events() {
       formElement.reset()
       setError(undefined)
       await router.invalidate()
-      toast.success('Event published.')
+      toast.success('Event created.')
       // close the details element
       formElement.closest('details')?.removeAttribute('open')
     } catch (caught) {
       const message =
         caught instanceof Error
           ? caught.message
-          : 'Unable to publish the Event. Try again.'
+          : 'Unable to create the Event. Try again.'
       setError(message)
       toast.error(message)
     }
@@ -119,6 +120,7 @@ function Events() {
       endAt: String(form.get('endAt') ?? ''),
       eventId,
       location: String(form.get('location') ?? ''),
+      published: form.get('published') === 'on',
       startAt: String(form.get('startAt') ?? ''),
       title: String(form.get('title') ?? ''),
       updatedAt: updatedAt.toISOString(),
@@ -221,123 +223,126 @@ function Events() {
             </button>
           </form>
 
-          {/* Publish Event Toggle */}
-          <details className="w-full sm:w-auto group">
-            <summary className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 transition-colors px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer list-none">
-              <Plus className="w-5 h-5" />
-              Create Event
-            </summary>
-            <div className="absolute z-50 left-4 right-4 md:left-auto md:right-8 mt-2 w-auto md:w-[600px] bg-card border border-border rounded-xl shadow-xl p-6">
-              <form onSubmit={create} className="grid gap-4 sm:grid-cols-2">
-                <h2 className="sm:col-span-2 font-semibold text-lg">
-                  Publish Event
-                </h2>
-                <label className="grid gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Owning Club
-                  </span>
-                  <div className="relative">
-                    <select
-                      name="owningClubId"
+          {/* Create Event Toggle */}
+          {events.isPrivileged || clubs.length > 0 ? (
+            <details className="w-full sm:w-auto group">
+              <summary className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90 transition-colors px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer list-none">
+                <Plus className="w-5 h-5" />
+                Create Event
+              </summary>
+              <div className="absolute z-50 left-4 right-4 md:left-auto md:right-8 mt-2 w-auto md:w-[600px] bg-card border border-border rounded-xl shadow-xl p-6">
+                <form onSubmit={create} className="grid gap-4 sm:grid-cols-2">
+                  <h2 className="sm:col-span-2 font-semibold text-lg">
+                    Create Event
+                  </h2>
+                  <label className="grid gap-1">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Owning Club
+                    </span>
+                    <div className="relative">
+                      <select
+                        name="owningClubId"
+                        required
+                        className="h-9 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <option value="">Select an authorized Club</option>
+                        {clubs.map((club) => (
+                          <option key={club.id} value={club.id}>
+                            {club.fullName}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    </div>
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Title
+                    </span>
+                    <input
+                      maxLength={100}
+                      minLength={3}
+                      name="title"
                       required
-                      className="h-9 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Location
+                    </span>
+                    <input
+                      name="location"
+                      required
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Address or HTTPS URL
+                    </span>
+                    <input
+                      name="address"
+                      required
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Start (Toronto)
+                    </span>
+                    <input
+                      name="startAt"
+                      required
+                      type="datetime-local"
+                      className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      End (Toronto)
+                    </span>
+                    <input
+                      name="endAt"
+                      required
+                      type="datetime-local"
+                      className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </label>
+                  <label className="grid gap-1 sm:col-span-2">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Description
+                    </span>
+                    <textarea
+                      maxLength={1000}
+                      minLength={10}
+                      name="description"
+                      required
+                      rows={4}
+                      className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </label>
+                  <PublishedField defaultChecked />
+                  {error ? (
+                    <p
+                      className="sm:col-span-2 text-sm text-destructive"
+                      role="alert"
                     >
-                      <option value="">Select an authorized Club</option>
-                      {clubs.map((club) => (
-                        <option key={club.id} value={club.id}>
-                          {club.fullName}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                      {error}
+                    </p>
+                  ) : null}
+                  <div className="sm:col-span-2 flex justify-end">
+                    <button
+                      className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition-colors"
+                      type="submit"
+                    >
+                      Create Event
+                    </button>
                   </div>
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Title
-                  </span>
-                  <input
-                    maxLength={100}
-                    minLength={3}
-                    name="title"
-                    required
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Location
-                  </span>
-                  <input
-                    name="location"
-                    required
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Address or HTTPS URL
-                  </span>
-                  <input
-                    name="address"
-                    required
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Start (Toronto)
-                  </span>
-                  <input
-                    name="startAt"
-                    required
-                    type="datetime-local"
-                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    End (Toronto)
-                  </span>
-                  <input
-                    name="endAt"
-                    required
-                    type="datetime-local"
-                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  />
-                </label>
-                <label className="grid gap-1 sm:col-span-2">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Description
-                  </span>
-                  <textarea
-                    maxLength={1000}
-                    minLength={10}
-                    name="description"
-                    required
-                    rows={4}
-                    className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  />
-                </label>
-                {error ? (
-                  <p
-                    className="sm:col-span-2 text-sm text-destructive"
-                    role="alert"
-                  >
-                    {error}
-                  </p>
-                ) : null}
-                <div className="sm:col-span-2 flex justify-end">
-                  <button
-                    className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition-colors"
-                    type="submit"
-                  >
-                    Publish Event
-                  </button>
-                </div>
-              </form>
-            </div>
-          </details>
+                </form>
+              </div>
+            </details>
+          ) : null}
         </div>
       </div>
 
@@ -375,6 +380,11 @@ function Events() {
                   <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider">
                     {event.owningClubName}
                   </span>
+                  {event.published ? null : (
+                    <span className="border border-border bg-secondary text-secondary-foreground px-2 py-0.5 rounded text-xs font-semibold">
+                      Unpublished
+                    </span>
+                  )}
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
                   {event.description}
@@ -463,6 +473,7 @@ function Events() {
                           required
                           rows={3}
                         />
+                        <PublishedField defaultChecked={event.published} />
                         <button
                           className="bg-primary text-primary-foreground hover:bg-primary/90 px-3 py-2 rounded-md text-sm font-medium transition-colors"
                           type="submit"
@@ -611,6 +622,25 @@ function Events() {
         </div>
       )}
     </>
+  )
+}
+
+function PublishedField({ defaultChecked }: { defaultChecked: boolean }) {
+  return (
+    <label className="flex items-start gap-2 text-sm sm:col-span-2">
+      <input
+        className="mt-1 rounded border-border text-primary focus:ring-primary"
+        defaultChecked={defaultChecked}
+        name="published"
+        type="checkbox"
+      />
+      <span className="grid">
+        <span className="font-medium">Published</span>
+        <span className="text-muted-foreground">
+          Uncheck to hide this Event from the public.
+        </span>
+      </span>
+    </label>
   )
 }
 

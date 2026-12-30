@@ -9,7 +9,7 @@
     "dev": "vite dev --port 3000",
     "generate-routes": "tsr generate",
     "build": "vite build",
-    "postbuild": "node scripts/check-ssr-shim.mjs",
+    "postbuild": "node scripts/check-ssr-shim.mjs && node scripts/copy-sharp-binaries.mjs",
     "preview": "vite preview",
     "test": "vitest run --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
@@ -28,6 +28,7 @@
     "pretypecheck": "pnpm generate-routes"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1196.0",
     "@tailwindcss/vite": "4.3.2",
     "@tanstack/match-sorter-utils": "8.19.4",
     "@tanstack/react-query": "5.101.2",
@@ -37,6 +38,7 @@
     "@tanstack/react-table": "8.21.3",
     "@tanstack/router-plugin": "1.168.20",
     "@usstm/auth-session": "workspace:*",
+    "@usstm/content": "workspace:*",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "drizzle-kit": "0.31.10",
@@ -48,6 +50,7 @@
     "radix-ui": "1.6.2",
     "react": "19.2.7",
     "react-dom": "19.2.7",
+    "sharp": "0.35.6",
     "sonner": "^2.0.7",
     "tailwind-merge": "3.6.0",
     "tailwindcss": "4.3.2",

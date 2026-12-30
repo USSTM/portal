@@ -10,6 +10,7 @@ describe('projectMemberAccount', () => {
         displayName: 'Alex Member',
         administrator: true,
         boardPosition: 'Treasurer',
+        editor: true,
         clubs: [
           { id: 'club-1', shortName: 'ASC', fullName: 'Alpha Sports Club' },
         ],
@@ -17,7 +18,7 @@ describe('projectMemberAccount', () => {
     ).toEqual({
       email: 'alex@example.com',
       displayName: 'Alex Member',
-      grants: ['Club Access', 'Board Member', 'Administrator'],
+      grants: ['Club Access', 'Board Member', 'Editor', 'Administrator'],
       clubs: [
         { id: 'club-1', shortName: 'ASC', fullName: 'Alpha Sports Club' },
       ],

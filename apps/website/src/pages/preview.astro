@@ -1,0 +1,27 @@
+---
+// Renders a preview for the Portal. To everyone else, there is no Page here.
+import { isPreviewRequest } from '../../listeners.mjs'
+import Message from '../components/Message.astro'
+import PageScreen from '../components/PageScreen.astro'
+import { readPreview } from '../lib/preview'
+
+const preview = isPreviewRequest() ? await readPreview(Astro.request) : null
+if (preview instanceof Response) return preview
+if (preview) {
+  const { path } = preview
+  Astro.locals.preview = { path }
+  // The contact form as a visitor first sees it.
+  Astro.locals.contact = { path, sent: false, values: {}, errors: {} }
+} else Astro.response.status = 404
+---
+
+{preview ? (
+  <PageScreen
+    answer={{ status: 200, page: preview.page }}
+    path={preview.path}
+  />
+) : (
+  <Message title="Page not found">
+    There is no page at this address. It may have moved.
+  </Message>
+)}

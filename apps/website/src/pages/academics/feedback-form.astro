@@ -1,0 +1,54 @@
+---
+// A page in code, not a Page from the Portal.
+import Cap from '../../components/Cap.astro'
+import FeedbackForm from '../../components/FeedbackForm.astro'
+import Layout from '../../layouts/Layout.astro'
+import { postFeedback, type FeedbackState } from '../../lib/feedback/handle'
+import { CONTACT, INTRO, PATH, TITLE } from '../../lib/feedback/questions'
+import { SITE_NAME } from '../../lib/site'
+
+const { method } = Astro.request
+const state: FeedbackState = {
+  sent: method !== 'POST' && Astro.url.searchParams.has('sent'),
+  values: {},
+  errors: {},
+}
+
+if (method === 'POST') {
+  const result = await postFeedback(Astro)
+  if (result instanceof Response) return result
+  const { status, ...changes } = result
+  Object.assign(state, changes)
+  Astro.response.status = status
+  if (state.wait) Astro.response.headers.set('Retry-After', String(state.wait))
+} else if (method !== 'GET' && method !== 'HEAD')
+  return new Response('Method not allowed', {
+    status: 405,
+    headers: { Allow: 'GET, HEAD, POST' },
+  })
+
+const failed = state.problem || Object.keys(state.errors).length > 0
+---
+
+<Layout
+  title={`${failed ? 'Error: ' : ''}${TITLE} | ${SITE_NAME}`}
+  description={INTRO[0]}
+  path={PATH}
+>
+  <Cap title={TITLE} />
+  <section class="band white">
+    <div class="w">
+      <div class="feedback">
+        <div class="prose">
+          {INTRO.slice(0, -1).map((text) => (
+            <p>{text}</p>
+          ))}
+          <p>
+            {INTRO.at(-1)} <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+          </p>
+        </div>
+        <FeedbackForm state={state} />
+      </div>
+    </div>
+  </section>
+</Layout>

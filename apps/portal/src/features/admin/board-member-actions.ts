@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
 import { resolvePortalIdentity } from '../../auth/identity.js'
+import { boardProfileInput } from '../board/board-profile-input.js'
 
 import {
   createMemberWithBoardAuthority,
@@ -10,6 +11,7 @@ import {
   requireBoardMemberAdministrationAuthority,
   revokeBoardAuthority,
   updateBoardMember,
+  updateBoardProfile,
 } from './board-members.js'
 
 const memberId = z.string().uuid()
@@ -33,10 +35,7 @@ export const createBoardMemberAction = createServerFn({ method: 'POST' })
 export const grantBoardAuthorityAction = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ boardPosition, memberId }))
   .handler(async ({ data }) =>
-    grantBoardAuthority({
-      ...data,
-      actorEmail: await requireBoardAdministrator(),
-    }),
+    grantBoardAuthority({ ...data, actor: await resolvePortalIdentity() }),
   )
 
 export const updateBoardMemberAction = createServerFn({ method: 'POST' })
@@ -54,6 +53,12 @@ export const updateBoardMemberAction = createServerFn({ method: 'POST' })
     }),
   )
 
+export const updateBoardProfileAction = createServerFn({ method: 'POST' })
+  .inputValidator(boardProfileInput)
+  .handler(async ({ data }) =>
+    updateBoardProfile({ ...data, actor: await resolvePortalIdentity() }),
+  )
+
 export const revokeBoardAuthorityAction = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ memberId }))
   .handler(async ({ data }) =>
@@ -65,8 +70,11 @@ export const revokeBoardAuthorityAction = createServerFn({ method: 'POST' })
 
 export const getBoardMembers = createServerFn({ method: 'GET' }).handler(
   async () => {
-    requireBoardMemberAdministrationAuthority(await resolvePortalIdentity())
-    return browseBoardMembers()
+    const identity = await resolvePortalIdentity()
+    requireBoardMemberAdministrationAuthority(identity)
+    return browseBoardMembers({
+      includeAdministrators: identity.kind === 'superuser',
+    })
   },
 )
 

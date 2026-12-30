@@ -3,6 +3,8 @@ node_modules
 .nitro
 dist
 coverage
+.astro
+.test-dist
 .scratch
 old-*.md
 apps/portal/.cta.json

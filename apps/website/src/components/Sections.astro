@@ -1,0 +1,75 @@
+---
+// Page text that follows a full-width tag: a band for each `##` section.
+import type { RenderableTreeNode } from '@usstm/content'
+
+import { isTag, splitSections, type Section } from '../lib/content'
+import Content from './Content.astro'
+
+interface Props {
+  sections: Array<Section>
+  band: string
+  /** Heading beside the text, or above it. */
+  beside: boolean
+}
+
+const { sections, band, beside } = Astro.props
+
+// Written on its own line, a button may or may not be in a paragraph.
+const isButton = (node: RenderableTreeNode): boolean =>
+  isTag(node, 'Button') || (isTag(node, 'p') && node.children.every(isButton))
+
+/**
+ * Splits a section at its `###` headings, to set them out as a grid. Buttons
+ * that end the section stay below the grid.
+ */
+function layOut({ heading, body }: Section) {
+  const after = body.findLastIndex((node) => !isButton(node))
+  const { lead, sections: terms } = splitSections(
+    body.slice(0, after + 1),
+    'h3',
+  )
+  return { heading, lead, terms, end: body.slice(after + 1) }
+}
+---
+
+{sections.map((section) => {
+  if (beside)
+    return (
+      <section class={`band ${band}`}>
+        <div class="w two">
+          <Content node={section.heading} />
+          <div class="prose">
+            <Content node={section.body} />
+          </div>
+        </div>
+      </section>
+    )
+  const { heading, lead, terms, end } = layOut(section)
+  return (
+    <section class={`band ${band} stacked`}>
+      <div class="w">
+        <Content node={heading} />
+        {lead.length > 0 && (
+          <div class="prose">
+            <Content node={lead} />
+          </div>
+        )}
+        {terms.length > 0 && (
+          <div class="terms">
+            {terms.map((term) => (
+              <div class="prose">
+                <Content node={term.heading} />
+                <Content node={term.body} />
+              </div>
+            ))}
+          </div>
+        )}
+        {end.length > 0 && (
+          <div class="prose">
+            <Content node={end} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+})}

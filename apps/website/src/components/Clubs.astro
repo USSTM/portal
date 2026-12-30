@@ -1,0 +1,50 @@
+---
+// The `clubs` tag: a band for each kind of Club.
+import { loadClubs } from '../lib/site'
+import ClubList from './ClubList.astro'
+
+const KINDS = [
+  {
+    type: 'course_union',
+    heading: 'Course unions',
+    about:
+      'Course unions represent students in their program. They run events and help students who are facing issues.',
+  },
+  {
+    type: 'student_group',
+    heading: 'Student groups',
+    about:
+      'Groups for particular interests: meet people, build skills, and have fun.',
+  },
+  // Clubs that no one has given a type yet.
+  { type: null, heading: 'Other clubs', about: null },
+]
+
+const clubs = await loadClubs()
+const groups = KINDS.map((kind) => ({
+  ...kind,
+  clubs: (clubs ?? []).filter((club) => club.type === kind.type),
+})).filter((group) => group.clubs.length)
+---
+
+{groups.length ? (
+  groups.map((group, index) => (
+    <section class={`band ${index % 2 ? 'sky' : 'white'}`}>
+      <div class="w">
+        <h2>{group.heading}</h2>
+        {group.about && <p class="intro">{group.about}</p>}
+        <ClubList clubs={group.clubs} details />
+      </div>
+    </section>
+  ))
+) : (
+  <section class="band white">
+    <div class="w">
+      <p>
+        {clubs
+          ? 'No clubs are listed yet.'
+          : 'Clubs are unavailable right now. Please try again in a minute.'}
+      </p>
+    </div>
+  </section>
+)}

@@ -1,0 +1,19 @@
+---
+// A title in the column's capital, with its beam.
+interface Props {
+  title: string
+  description?: string
+}
+
+const { title, description } = Astro.props
+---
+
+<div class="ph">
+  <div class="w">
+    <div class="cap">
+      <h1>{title}</h1>
+      {description && <p>{description}</p>}
+    </div>
+    <div class="beam"></div>
+  </div>
+</div>

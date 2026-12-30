@@ -4,7 +4,9 @@ import type { PortalIdentity } from '../../auth/access.js'
 
 import { getDb } from '../../db/index.js'
 import { auditEntries, clubAccess, clubs } from '../../db/schema.js'
+import { fileUrl } from '../files/storage.js'
 import { cancelFutureRoomBBookings, lockRoomB } from '../room-b/bookings.js'
+import { deactivateIfNoGrant } from './grants.js'
 
 type ClubInput = {
   actorEmail: string
@@ -80,11 +82,20 @@ export async function archiveClub(input: ClubInput) {
       .set({ lifecycle: 'archived', updatedAt: new Date() })
       .where(eq(clubs.id, input.clubId))
       .returning()
-    await tx.delete(clubAccess).where(eq(clubAccess.clubId, input.clubId))
+    const revoked = await tx
+      .delete(clubAccess)
+      .where(eq(clubAccess.clubId, input.clubId))
+      .returning({ memberId: clubAccess.memberId })
+    const deactivatedMemberIds: Array<string> = []
+    for (const { memberId } of revoked) {
+      if (await deactivateIfNoGrant(tx, memberId, input.actorEmail))
+        deactivatedMemberIds.push(memberId)
+    }
     await writeAudit(tx, input.actorEmail, 'club.archived', club.id, {
       lifecycle: club.lifecycle,
       revokedClubAccess: true,
       cancelledRoomBBookings,
+      deactivatedMemberIds,
     })
   })
 }
@@ -130,7 +141,13 @@ export async function browseClubs(input: {
     .from(clubs)
     .where(where)
     .orderBy(desc(clubs.updatedAt), desc(clubs.id))
-  return { entries, total }
+  return {
+    entries: entries.map((club) => ({
+      ...club,
+      logoUrl: fileUrl(club.logoKey),
+    })),
+    total,
+  }
 }
 
 export function requireClubAdministrationAuthority(identity: PortalIdentity) {
@@ -146,7 +163,7 @@ export async function requireUsstmClub(tx: Transaction) {
   return found[0]
 }
 
-async function requireUnprotectedClub(tx: Transaction, clubId: string) {
+export async function requireUnprotectedClub(tx: Transaction, clubId: string) {
   const found = await tx
     .select({ protected: clubs.protected })
     .from(clubs)
